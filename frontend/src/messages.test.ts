@@ -1,0 +1,247 @@
+import { expect, test } from 'vitest'
+import { dailyMessage, headline, messageAfterEntry } from './messages.ts'
+import { benchPress, testGoal } from './testGoals.ts'
+import type { Change } from './types.ts'
+
+const WEIGHT = { name: 'Peso', startValue: 90, targetValue: 80 }
+
+function improved(amount: number, previousCurrent: number, previousSituation: Change['previousSituation'] = 'BEHIND'): Change {
+  return { kind: 'IMPROVED', amount, previousCurrent, previousSituation }
+}
+
+function worse(amount: number, previousCurrent: number): Change {
+  return { kind: 'WORSE', amount, previousCurrent, previousSituation: 'BEHIND' }
+}
+
+test('subiu, mas ainda está atrás', () => {
+  const { goal, measure } = benchPress({ pace: { current: 34 } })
+
+  expect(messageAfterEntry(goal, measure, improved(1, 33))).toEqual({
+    tone: 'good',
+    lead: 'Subiu 1 kg.',
+    rest: 'Agora falta 0,5 kg para voltar ao ritmo. Para bater 40 em dezembro, suba cerca de 0,9 kg por mês.',
+  })
+})
+
+test('usa o plural quando faltam 2 ou mais', () => {
+  const { goal, measure } = benchPress({ pace: { current: 32 } })
+
+  expect(messageAfterEntry(goal, measure, improved(1, 31)).rest).toMatch(/^Agora faltam 2,5 kg para voltar ao ritmo\./)
+})
+
+test('subiu e voltou ao ritmo', () => {
+  const { goal, measure } = benchPress({ pace: { current: 34.5, situation: 'ON_PACE' } })
+
+  expect(messageAfterEntry(goal, measure, improved(1.5, 33))).toEqual({
+    tone: 'good',
+    lead: 'Subiu 1,5 kg e voltou ao ritmo.',
+    rest: 'Para bater 40 em dezembro, suba cerca de 0,8 kg por mês.',
+  })
+})
+
+test('subiu e já estava no ritmo', () => {
+  const { goal, measure } = benchPress({ pace: { current: 34.5, situation: 'ON_PACE' } })
+
+  expect(messageAfterEntry(goal, measure, improved(1, 33.5, 'ON_PACE')).lead).toBe('Subiu 1 kg e segue no ritmo.')
+})
+
+test('subiu e passou do ritmo', () => {
+  const { goal, measure } = benchPress({ pace: { current: 36, situation: 'AHEAD' } })
+
+  expect(messageAfterEntry(goal, measure, improved(3, 33))).toEqual({
+    tone: 'good',
+    lead: 'Subiu 3 kg e passou 1,5 kg do ritmo.',
+    rest: 'Para bater 40 em dezembro, suba cerca de 0,6 kg por mês.',
+  })
+})
+
+test('igual ao melhor recente', () => {
+  const { goal, measure } = benchPress()
+
+  expect(messageAfterEntry(goal, measure, { kind: 'SAME', amount: 0, previousCurrent: 33, previousSituation: 'BEHIND' })).toEqual({
+    tone: 'calm',
+    lead: 'Igual ao seu melhor recente.',
+    rest: 'Você está 1,5 kg atrás do ritmo. Para bater 40 em dezembro, suba cerca de 1,1 kg por mês.',
+  })
+})
+
+test('um dia pior não vira alarme', () => {
+  const { goal, measure } = benchPress()
+
+  expect(messageAfterEntry(goal, measure, worse(3, 33))).toEqual({
+    tone: 'calm',
+    lead: 'Hoje foram 3 kg a menos.',
+    rest: 'Um dia só não muda seu ritmo: seu melhor recente continua 33 kg. Se isso durar 3 semanas, você recebe um aviso.',
+  })
+})
+
+test('singular quando a diferença é menor que 2', () => {
+  const { goal, measure } = benchPress()
+
+  expect(messageAfterEntry(goal, measure, worse(1, 33)).lead).toBe('Hoje foi 1 kg a menos.')
+})
+
+test('não promete que o melhor recente continua quando ele mudou', () => {
+  // O melhor valor tem mais de 28 dias, então o registro de hoje passa a ser o atual.
+  const { goal, measure } = benchPress({ pace: { current: 30 } })
+
+  expect(messageAfterEntry(goal, measure, worse(3, 33)).rest).toBe(
+    'Você está 4,5 kg atrás do ritmo. Para bater 40 em dezembro, suba cerca de 1,5 kg por mês.',
+  )
+})
+
+test('meta batida', () => {
+  const { goal, measure } = benchPress(
+    { pace: { current: 40, best: 40, situation: 'REACHED', reachedOn: '2027-06-15' } },
+    { situation: 'REACHED' },
+  )
+
+  expect(messageAfterEntry(goal, measure, improved(7, 33))).toEqual({
+    tone: 'good',
+    lead: 'Meta batida!',
+    rest: 'Você chegou a 40 kg mais de 6 meses antes do prazo.',
+  })
+})
+
+test('um alvo alcançado com outras medidas pendentes', () => {
+  const goal = testGoal([{ pace: { current: 40, best: 40, situation: 'REACHED', reachedOn: '2027-06-15' } }, {}])
+
+  expect(messageAfterEntry(goal, goal.measures[0], improved(7, 33))).toMatchObject({
+    lead: 'Alvo alcançado!',
+    rest: 'Você chegou a 40 kg mais de 6 meses antes do prazo.',
+  })
+})
+
+test.each([
+  ['2027-12-10', '3 semanas antes do prazo'],
+  ['2027-12-30', '1 dia antes do prazo'],
+  ['2027-12-31', 'no último dia do prazo'],
+  ['2028-01-05', 'depois do prazo'],
+])('diz quando o alvo foi alcançado: %s', (reachedOn, expected) => {
+  const { goal, measure } = benchPress(
+    { pace: { current: 40, best: 40, situation: 'REACHED', reachedOn } },
+    { situation: 'REACHED', today: '2028-01-05' },
+  )
+
+  expect(dailyMessage(goal, measure).rest).toBe(`Você chegou a 40 kg ${expected}.`)
+})
+
+test('metas que descem trocam as palavras', () => {
+  const better = benchPress({ ...WEIGHT, pace: { current: 86 } })
+  expect(messageAfterEntry(better.goal, better.measure, improved(1, 87))).toEqual({
+    tone: 'good',
+    lead: 'Baixou 1 kg.',
+    rest: 'Agora falta 0,5 kg para voltar ao ritmo. Para bater 80 em dezembro, baixe cerca de 0,9 kg por mês.',
+  })
+
+  expect(messageAfterEntry(better.goal, better.measure, worse(2, 86)).lead).toBe('Hoje foram 2 kg a mais.')
+})
+
+test('dia a dia, atrás do ritmo', () => {
+  const { goal, measure } = benchPress()
+
+  expect(dailyMessage(goal, measure)).toEqual({
+    tone: 'late',
+    lead: '1,5 kg atrás do ritmo.',
+    rest: 'Para bater 40 em dezembro, suba cerca de 1,1 kg por mês.',
+  })
+})
+
+test('dia a dia, no ritmo e adiante', () => {
+  const onPace = benchPress({ pace: { current: 34.5, situation: 'ON_PACE' } })
+  expect(dailyMessage(onPace.goal, onPace.measure)).toMatchObject({ tone: 'good', lead: 'No ritmo.' })
+
+  const ahead = benchPress({ pace: { current: 36, situation: 'AHEAD' } })
+  expect(dailyMessage(ahead.goal, ahead.measure)).toMatchObject({ tone: 'good', lead: '1,5 kg adiante do ritmo.' })
+})
+
+test('muito tempo sem registro', () => {
+  const { goal, measure } = benchPress({ pace: { notice: 'NO_ENTRIES', noticeSince: '2027-05-11' } })
+
+  expect(dailyMessage(goal, measure)).toEqual({
+    tone: 'calm',
+    lead: 'Faz 5 semanas sem registro.',
+    rest: 'O ritmo pode estar desatualizado.',
+  })
+})
+
+test('queda que persiste', () => {
+  const { goal, measure } = benchPress({
+    pace: { current: 32, best: 33, notice: 'LASTING_DROP', noticeSince: '2027-05-25' },
+  })
+
+  expect(dailyMessage(goal, measure)).toEqual({
+    tone: 'late',
+    lead: 'Abaixo de 33 kg há 3 semanas.',
+    rest: 'Se fizer sentido, ajuste o alvo ou o prazo.',
+  })
+})
+
+test('queda que persiste em meta que desce', () => {
+  const { goal, measure } = benchPress({
+    ...WEIGHT,
+    pace: { current: 87, best: 85, notice: 'LASTING_DROP', noticeSince: '2027-05-25' },
+  })
+
+  expect(dailyMessage(goal, measure).lead).toBe('Acima de 85 kg há 3 semanas.')
+})
+
+test('sem avanço', () => {
+  const { goal, measure } = benchPress({ pace: { notice: 'STALLED', noticeSince: '2027-04-14' } })
+
+  expect(dailyMessage(goal, measure)).toEqual({
+    tone: 'late',
+    lead: 'Sem avanço há 2 meses.',
+    rest: 'Você está 1,5 kg atrás do ritmo. Para bater 40 em dezembro, suba cerca de 1,1 kg por mês.',
+  })
+})
+
+test('sem avanço, mas no ritmo, não fica vermelho', () => {
+  const { goal, measure } = benchPress({
+    pace: { current: 34.5, situation: 'ON_PACE', notice: 'STALLED', noticeSince: '2027-04-14' },
+  })
+
+  expect(dailyMessage(goal, measure)).toMatchObject({ tone: 'calm', rest: expect.stringMatching(/^Você está no ritmo\./) })
+})
+
+test('perto do prazo, fala do que falta em vez do mês', () => {
+  const { goal, measure } = benchPress({ pace: { current: 38 } }, { today: '2027-12-05' })
+
+  expect(dailyMessage(goal, measure).rest).toBe('Faltam 2 kg até 31 de dezembro.')
+})
+
+test('ainda não começou', () => {
+  const { goal, measure } = benchPress(
+    { pace: { current: 30, situation: 'NOT_STARTED', perMonth: null } },
+    { startDate: '2027-07-01', situation: 'NOT_STARTED' },
+  )
+
+  expect(dailyMessage(goal, measure)).toEqual({ tone: 'calm', lead: 'Começa em 1º de julho.', rest: '' })
+})
+
+test('prazo encerrado', () => {
+  const { goal, measure } = benchPress(
+    { pace: { current: 35, best: 36, situation: 'ENDED', perMonth: null } },
+    { today: '2028-01-10', situation: 'ENDED' },
+  )
+
+  expect(dailyMessage(goal, measure)).toEqual({
+    tone: 'calm',
+    lead: 'O prazo terminou em 31 de dezembro de 2027.',
+    rest: 'Você chegou a 36 kg de 40.',
+  })
+})
+
+test('título mostra quanto falta', () => {
+  const at33 = benchPress()
+  expect(headline(at33.goal, at33.measure)).toBe('33 kg. Faltam 7 até dezembro.')
+
+  const at39 = benchPress({ pace: { current: 39 } })
+  expect(headline(at39.goal, at39.measure)).toBe('39 kg. Falta 1 até dezembro.')
+
+  const reached = benchPress({ pace: { current: 35, best: 40, situation: 'REACHED', reachedOn: '2027-06-01' } })
+  expect(headline(reached.goal, reached.measure)).toBe('40 kg. Você conseguiu.')
+
+  const ended = benchPress({ pace: { current: 35, best: 36, situation: 'ENDED' } }, { today: '2028-01-10' })
+  expect(headline(ended.goal, ended.measure)).toBe('36 kg. O alvo era 40.')
+})

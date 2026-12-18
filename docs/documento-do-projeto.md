@@ -127,7 +127,7 @@ Em metas que descem, "subiu" e "suba" viram "baixou" e "baixe", e "a menos" vira
 Vale a primeira condição verdadeira:
 
 1. **Batida** ou **encerrada**. Encerrada mostra onde chegou e oferece mudar o prazo.
-2. **Sem registro há 30 dias ou mais**, contando do último registro ou, se não houver, do início: "Faz 5 semanas sem registro. O ritmo abaixo pode estar desatualizado."
+2. **Sem registro há 30 dias ou mais**, contando do último registro ou, se não houver, do início: "Faz 5 semanas sem registro. O ritmo pode estar desatualizado."
 3. **Queda persistente:** há 3 ou mais registros depois do melhor valor da medida, todos piores que ele, e o primeiro deles tem 21 dias ou mais. "Abaixo de 33 kg há 3 semanas. Se fizer sentido, ajuste o alvo ou o prazo."
 4. **Sem avanço:** o melhor valor não melhora há 42 dias ou mais. "Sem avanço há 2 meses." e a distância do ritmo.
 5. **Distância do ritmo** e quanto falta por mês.

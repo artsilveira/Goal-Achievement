@@ -1,0 +1,44 @@
+const valueFormat = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2, signDisplay: 'negative' })
+const calculatedFormat = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1, signDisplay: 'negative' })
+const monthFormat = new Intl.DateTimeFormat('pt-BR', { month: 'long', timeZone: 'UTC' })
+
+const PLAIN_NUMBER = /^-?\d{1,10}([.,]\d{1,2})?$/
+const GROUPED_NUMBER = /^-?\d{1,3}(\.\d{3})+,\d{1,2}$/
+
+/**
+ * Lê um número digitado com vírgula ou ponto. Devolve null se não for um número
+ * ou se tiver mais de 2 casas. "1.234" também é recusado: não dá para saber se
+ * são mil ou um e pouco.
+ */
+export function parseDecimal(text: string): number | null {
+  const typed = text.trim()
+  if (PLAIN_NUMBER.test(typed)) return Number(typed.replace(',', '.'))
+  if (GROUPED_NUMBER.test(typed)) return Number(typed.replaceAll('.', '').replace(',', '.'))
+  return null
+}
+
+/** Para valores digitados pela pessoa. */
+export function formatValue(value: number, unit?: string | null) {
+  return withUnit(valueFormat.format(value), unit)
+}
+
+/** Para valores calculados: uma casa basta, a não ser que ela mostrasse zero. */
+export function formatCalculated(value: number, unit?: string | null) {
+  const format = Math.abs(value) < 0.1 ? valueFormat : calculatedFormat
+  return withUnit(format.format(value), unit)
+}
+
+export function formatDay(date: string, today: string) {
+  const day = Number(date.slice(8))
+  return `${day === 1 ? '1º' : day} de ${formatMonth(date, today)}`
+}
+
+export function formatMonth(date: string, today: string) {
+  const month = monthFormat.format(new Date(date))
+  const year = date.slice(0, 4)
+  return year === today.slice(0, 4) ? month : `${month} de ${year}`
+}
+
+function withUnit(number: string, unit?: string | null) {
+  return unit ? `${number} ${unit}` : number
+}
