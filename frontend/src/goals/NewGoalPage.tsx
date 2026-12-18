@@ -235,15 +235,14 @@ function findErrors({ start, target }: MeasureDraft): MeasureErrors {
   const notANumber = 'Digite um número com até 2 casas decimais.'
   const startValue = parseDecimal(start)
   const targetValue = parseDecimal(target)
-  return {
-    start: startValue === null ? notANumber : undefined,
-    target:
-      targetValue === null
-        ? notANumber
-        : targetValue === startValue
-          ? 'O alvo precisa ser diferente da partida.'
-          : undefined,
+  const errors: MeasureErrors = {}
+  if (startValue === null) errors.start = notANumber
+  if (targetValue === null) {
+    errors.target = notANumber
+  } else if (targetValue === startValue) {
+    errors.target = 'O alvo precisa ser diferente da partida.'
   }
+  return errors
 }
 
 function hasErrors(measure: MeasureDraft) {

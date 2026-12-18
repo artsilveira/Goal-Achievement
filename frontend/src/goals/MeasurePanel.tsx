@@ -63,6 +63,7 @@ function EntryHistory({ goal, measure }: { goal: Goal; measure: Measure }) {
   const [showAll, setShowAll] = useState(false)
   const newestFirst = measure.entries.toReversed()
   if (newestFirst.length === 0) return null
+  const visibleEntries = showAll ? newestFirst : newestFirst.slice(0, RECENT_ENTRIES)
 
   return (
     <div className="mt-4 mb-6">
@@ -76,7 +77,7 @@ function EntryHistory({ goal, measure }: { goal: Goal; measure: Measure }) {
           </tr>
         </thead>
         <tbody>
-          {(showAll ? newestFirst : newestFirst.slice(0, RECENT_ENTRIES)).map((entry) => (
+          {visibleEntries.map((entry) => (
             <tr key={entry.date} className="border-t border-line align-baseline text-muted">
               <td className="py-2 pr-5 whitespace-nowrap">{formatShortDay(entry.date, goal.today)}</td>
               <td className="py-2 pr-5 font-bold whitespace-nowrap text-ink">{formatValue(entry.value, measure.unit)}</td>

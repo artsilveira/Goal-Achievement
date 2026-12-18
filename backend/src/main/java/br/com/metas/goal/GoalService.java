@@ -57,7 +57,7 @@ class GoalService {
     List<GoalSummary> list(String email) {
         List<Goal> visible = goals.findByUserEmailAndDeadlineGreaterThanEqualOrderById(
                 email, today().minusDays(DAYS_VISIBLE_AFTER_DEADLINE));
-        Map<Long, List<Entry>> entriesByMeasure = entriesByMeasure(visible);
+        Map<Long, List<Entry>> entriesByMeasure = groupByMeasure(entries.findByMeasureGoalInOrderByEntryDate(visible));
         return visible.stream()
                 .map(goal -> new GoalSummary(goal.getId(), goal.getName(), situation(paces(goal, entriesByMeasure))))
                 .toList();
@@ -141,10 +141,6 @@ class GoalService {
                 .min(Comparator.comparingDouble(pace -> pace.progress() - pace.elapsed()))
                 .map(Pace::situation)
                 .orElse(Situation.REACHED);
-    }
-
-    private Map<Long, List<Entry>> entriesByMeasure(List<Goal> goalsToLoad) {
-        return groupByMeasure(entries.findByMeasureGoalInOrderByEntryDate(goalsToLoad));
     }
 
     private static Map<Long, List<Entry>> groupByMeasure(List<Entry> goalEntries) {

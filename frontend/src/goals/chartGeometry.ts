@@ -27,15 +27,6 @@ export function chartGeometry(goal: Goal, measure: Measure, width: number, heigh
   const points = measure.entries.map((entry) => toPoint(entry.date, entry.value))
   if (!startsWithEntry) points.unshift(toPoint(goal.startDate, startValue))
 
-  return {
-    toPoint,
-    entries: points.map(({ x, y }) => `${x},${y}`).join(' '),
-    lastPoint: points[points.length - 1],
-    pace: [toPoint(goal.startDate, startValue), toPoint(goal.deadline, targetValue)] as [Point, Point],
-    projection: projectionLine(),
-    ticks: [startValue, (startValue + targetValue) / 2, targetValue].map((value) => ({ value, y: toY(value) })),
-  }
-
   /** Sai do registro que vale como valor atual, e não do último, que pode ter sido um dia ruim. */
   function projectionLine(): [Point, Point] | null {
     const currentEntry = measure.entries.findLast((entry) => entry.value === pace.current)
@@ -45,6 +36,15 @@ export function chartGeometry(goal: Goal, measure: Measure, width: number, heigh
     if (!reachesTarget(measure)) return [from, toPoint(goal.deadline, pace.projection)]
     // No ritmo atual, o alvo chega quando o progresso, que cresce com o tempo, completa 1.
     return [from, { x: (pace.elapsed / pace.progress) * width, y: toY(targetValue) }]
+  }
+
+  return {
+    toPoint,
+    entries: points.map(({ x, y }) => `${x},${y}`).join(' '),
+    lastPoint: points[points.length - 1],
+    pace: [toPoint(goal.startDate, startValue), toPoint(goal.deadline, targetValue)] as [Point, Point],
+    projection: projectionLine(),
+    ticks: [startValue, (startValue + targetValue) / 2, targetValue].map((value) => ({ value, y: toY(value) })),
   }
 }
 

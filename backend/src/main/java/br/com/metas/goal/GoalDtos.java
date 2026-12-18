@@ -69,7 +69,7 @@ final class GoalDtos {
 
         NewMeasure {
             name = strip(name);
-            unit = unit == null || unit.isBlank() ? null : unit.strip();
+            unit = blankToNull(unit);
         }
 
         @AssertTrue(message = "O alvo precisa ser diferente da partida.")
@@ -98,7 +98,7 @@ final class GoalDtos {
             String note) {
 
         EntryRequest {
-            note = note == null || note.isBlank() ? null : note.strip();
+            note = blankToNull(note);
         }
     }
 
@@ -112,5 +112,10 @@ final class GoalDtos {
 
     private static String strip(String text) {
         return text == null ? null : text.strip();
+    }
+
+    /** Para textos opcionais: um campo deixado em branco vale como não preenchido. */
+    private static String blankToNull(String text) {
+        return text == null || text.isBlank() ? null : text.strip();
     }
 }

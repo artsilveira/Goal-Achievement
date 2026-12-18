@@ -78,8 +78,6 @@ export function messageAfterEntry(goal: Goal, measure: Measure, change: Change):
 /** Vale a primeira condição verdadeira, na ordem da seção 4 do documento do projeto. */
 export function dailyMessage(goal: Goal, measure: Measure): Message {
   const { pace, targetValue, unit } = measure
-  const gap = formatCalculated(Math.abs(pace.difference), unit)
-  const toneOfPace = pace.situation === 'BEHIND' ? 'late' : 'calm'
 
   if (pace.situation === 'NOT_STARTED') {
     return { tone: 'calm', lead: startsOn(goal), rest: '' }
@@ -99,6 +97,7 @@ export function dailyMessage(goal: Goal, measure: Measure): Message {
     }
   }
 
+  const toneOfPace = pace.situation === 'BEHIND' ? 'late' : 'calm'
   if (pace.notice === 'NO_ENTRIES') {
     return {
       tone: 'calm',
@@ -121,6 +120,7 @@ export function dailyMessage(goal: Goal, measure: Measure): Message {
     }
   }
 
+  const gap = formatCalculated(Math.abs(pace.difference), unit)
   const rest = whatIsLeft(goal, measure)
   if (pace.situation === 'BEHIND') return { tone: 'late', lead: `${gap} atrás do ritmo.`, rest }
   if (pace.situation === 'AHEAD') return { tone: 'good', lead: `${gap} adiante do ritmo.`, rest }
@@ -169,8 +169,8 @@ function whenReached(goal: Goal, reachedOn: string) {
   const daysEarly = daysBetween(reachedOn, goal.deadline)
   if (daysEarly < 0) return 'depois do prazo'
   if (daysEarly === 0) return 'no último dia do prazo'
-  const isMonths = daysEarly > 2 * DAYS_PER_MONTH
-  return `${isMonths ? 'mais de ' : ''}${duration(daysEarly)} antes do prazo`
+  const isOverTwoMonths = daysEarly > 2 * DAYS_PER_MONTH
+  return `${isOverTwoMonths ? 'mais de ' : ''}${duration(daysEarly)} antes do prazo`
 }
 
 function timeSinceNotice(goal: Goal, measure: Measure) {
