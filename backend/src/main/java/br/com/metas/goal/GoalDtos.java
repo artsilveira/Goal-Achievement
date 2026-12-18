@@ -1,0 +1,95 @@
+package br.com.metas.goal;
+
+import br.com.metas.pace.Pace;
+import br.com.metas.pace.Situation;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+
+/** Formatos que entram e saem pela API de metas. */
+final class GoalDtos {
+
+    private static final int MIN_DAYS = 28;
+    /** Pega ano digitado pela metade, como 0027 no lugar de 2027. */
+    private static final int MAX_YEARS = 50;
+
+    private GoalDtos() {}
+
+    record NewGoal(
+            @NotBlank(message = "Dê um nome para a meta.")
+            @Size(max = 40, message = "O nome da meta pode ter até 40 caracteres.")
+            String name,
+
+            @NotNull(message = "Escolha a data de início.")
+            LocalDate startDate,
+
+            @NotNull(message = "Escolha o prazo.")
+            LocalDate deadline,
+
+            @NotNull(message = "A meta precisa ter de 1 a 5 medidas.")
+            @Size(min = 1, max = 5, message = "A meta precisa ter de 1 a 5 medidas.")
+            List<@NotNull(message = "Confira as medidas.") @Valid NewMeasure> measures) {
+
+        NewGoal {
+            name = strip(name);
+        }
+
+        @AssertTrue(message = "O prazo precisa ser pelo menos 28 dias depois do início.")
+        public boolean isLongEnough() {
+            return startDate == null || deadline == null || !deadline.isBefore(startDate.plusDays(MIN_DAYS));
+        }
+
+        @AssertTrue(message = "Confira as datas: a meta passaria de 50 anos.")
+        public boolean isWithinMaxDuration() {
+            return startDate == null || deadline == null || !deadline.isAfter(startDate.plusYears(MAX_YEARS));
+        }
+    }
+
+    record NewMeasure(
+            @NotBlank(message = "Dê um nome para a medida.")
+            @Size(max = 40, message = "O nome da medida pode ter até 40 caracteres.")
+            String name,
+
+            @Size(max = 12, message = "A unidade pode ter até 12 caracteres.")
+            String unit,
+
+            @NotNull(message = "Digite o valor de partida.")
+            @Digits(integer = 10, fraction = 2, message = "Use valores com até 2 casas decimais.")
+            BigDecimal startValue,
+
+            @NotNull(message = "Digite o alvo.")
+            @Digits(integer = 10, fraction = 2, message = "Use valores com até 2 casas decimais.")
+            BigDecimal targetValue) {
+
+        NewMeasure {
+            name = strip(name);
+            unit = unit == null || unit.isBlank() ? null : unit.strip();
+        }
+
+        @AssertTrue(message = "O alvo precisa ser diferente da partida.")
+        public boolean isTargetDifferentFromStart() {
+            return startValue == null || targetValue == null || startValue.compareTo(targetValue) != 0;
+        }
+    }
+
+    record GoalSummary(long id, String name, Situation situation) {}
+
+    record GoalView(long id, String name, LocalDate startDate, LocalDate deadline, LocalDate today,
+            Situation situation, List<MeasureView> measures) {}
+
+    /** Registros em ordem de data. */
+    record MeasureView(long id, String name, String unit, BigDecimal startValue, BigDecimal targetValue,
+            Pace pace, List<EntryView> entries) {}
+
+    record EntryView(LocalDate date, BigDecimal value, String note) {}
+
+    private static String strip(String text) {
+        return text == null ? null : text.strip();
+    }
+}

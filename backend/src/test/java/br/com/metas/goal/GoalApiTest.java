@@ -1,0 +1,104 @@
+package br.com.metas.goal;
+
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.empty;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.Collections;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import java.util.stream.Stream;
+
+class GoalApiTest extends GoalApiTestBase {
+
+    @Test
+    void createsGoalWithThreeMeasures() throws Exception {
+        String ana = newUser();
+        String created = createGoal(ana, goal("Inglês fluente", "2027-01-01", "2027-12-31",
+                measure("Gramática", 60, 80), measure("Vocabulário", 50, 80), measure("Listening", 55, 80)));
+
+        getGoal(ana, read(created, "$.id"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Inglês fluente"))
+                .andExpect(jsonPath("$.today").value("2027-06-15"))
+                .andExpect(jsonPath("$.deadline").value("2027-12-31"))
+                .andExpect(jsonPath("$.measures[*].name", contains("Gramática", "Vocabulário", "Listening")))
+                .andExpect(jsonPath("$.measures[0].startValue").value(60))
+                .andExpect(jsonPath("$.measures[0].pace.current").value(60))
+                .andExpect(jsonPath("$.measures[0].entries", empty()));
+    }
+
+    static Stream<Arguments> invalidGoals() {
+        String measure = measure("Carga", 30, 40);
+        return Stream.of(
+                Arguments.of(goal(" ", "2027-01-01", "2027-12-31", measure), "Dê um nome para a meta."),
+                Arguments.of(goal("a".repeat(41), "2027-01-01", "2027-12-31", measure),
+                        "O nome da meta pode ter até 40 caracteres."),
+                Arguments.of(goal("Supino", "2027-01-01", "2027-12-31"), "A meta precisa ter de 1 a 5 medidas."),
+                Arguments.of(goal("Supino", "2027-01-01", "2027-12-31",
+                        Collections.nCopies(6, measure).toArray(String[]::new)), "A meta precisa ter de 1 a 5 medidas."),
+                Arguments.of(goal("Supino", "2027-01-01", "2027-12-31", measure("Carga", 40, 40)),
+                        "O alvo precisa ser diferente da partida."),
+                Arguments.of(goal("Supino", "2027-01-01", "2027-01-28", measure),
+                        "O prazo precisa ser pelo menos 28 dias depois do início."),
+                Arguments.of(goal("Supino", "0027-01-01", "2027-12-31", measure),
+                        "Confira as datas: a meta passaria de 50 anos."),
+                Arguments.of(goal("Supino", "2027-13-01", "2027-12-31", measure), "Confira os dados e tente de novo."));
+    }
+
+    @ParameterizedTest
+    @MethodSource("invalidGoals")
+    void rejectsInvalidGoal(String json, String detail) throws Exception {
+        postGoal(newUser(), json)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(detail));
+    }
+
+    @Test
+    void acceptsTheShortestGoal() throws Exception {
+        postGoal(newUser(), goal("Supino", "2027-01-01", "2027-01-29", measure("Carga", 30, 40)))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void acceptsFutureStart() throws Exception {
+        postGoal(newUser(), goal("Supino", "2027-07-01", "2027-12-31", measure("Carga", 30, 40)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.situation").value("NOT_STARTED"));
+    }
+
+    @Test
+    void goalWithoutEntriesFallsBehind() throws Exception {
+        postGoal(newUser(), BENCH_PRESS).andExpect(jsonPath("$.situation").value("BEHIND"));
+    }
+
+    @Test
+    void hidesOtherPeoplesGoals() throws Exception {
+        String ana = newUser();
+        String bia = newUser();
+        long goalId = read(createGoal(ana, BENCH_PRESS), "$.id");
+
+        getGoal(bia, goalId)
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Meta não encontrada."));
+        mvc.perform(get("/api/goals").with(user(bia))).andExpect(jsonPath("$", empty()));
+    }
+
+    @Test
+    void listsRecentlyEndedGoals() throws Exception {
+        String ana = newUser();
+        createGoal(ana, goal("Há 91 dias", "2027-01-01", "2027-03-16", measure("Carga", 30, 40)));
+        createGoal(ana, goal("Há 90 dias", "2027-01-01", "2027-03-17", measure("Carga", 30, 40)));
+        createGoal(ana, BENCH_PRESS);
+
+        mvc.perform(get("/api/goals").with(user(ana)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].name", contains("Há 90 dias", "Supino")))
+                .andExpect(jsonPath("$[*].situation", contains("ENDED", "BEHIND")));
+    }
+}

@@ -1,0 +1,115 @@
+package br.com.metas.goal;
+
+import br.com.metas.goal.GoalDtos.EntryView;
+import br.com.metas.goal.GoalDtos.GoalSummary;
+import br.com.metas.goal.GoalDtos.GoalView;
+import br.com.metas.goal.GoalDtos.MeasureView;
+import br.com.metas.goal.GoalDtos.NewGoal;
+import br.com.metas.pace.Pace;
+import br.com.metas.pace.PaceCalculator;
+import br.com.metas.pace.Situation;
+import br.com.metas.user.AppUser;
+import br.com.metas.user.AppUserRepository;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+class GoalService {
+
+    /** Uma meta encerrada continua visível por um tempo, para dar para ver o resultado. */
+    private static final int DAYS_VISIBLE_AFTER_DEADLINE = 90;
+
+    private final GoalRepository goals;
+    private final EntryRepository entries;
+    private final AppUserRepository users;
+    private final Clock clock;
+
+    GoalService(GoalRepository goals, EntryRepository entries, AppUserRepository users, Clock clock) {
+        this.goals = goals;
+        this.entries = entries;
+        this.users = users;
+        this.clock = clock;
+    }
+
+    @Transactional
+    GoalView create(String email, NewGoal newGoal) {
+        AppUser owner = users.findByEmail(email).orElseThrow();
+        Goal goal = new Goal(owner, newGoal.name(), newGoal.startDate(), newGoal.deadline());
+        newGoal.measures().forEach(measure ->
+                goal.addMeasure(measure.name(), measure.unit(), measure.startValue(), measure.targetValue()));
+        return toView(goals.save(goal), List.of());
+    }
+
+    @Transactional(readOnly = true)
+    List<GoalSummary> list(String email) {
+        List<Goal> visible = goals.findByUserEmailAndDeadlineGreaterThanEqualOrderById(
+                email, today().minusDays(DAYS_VISIBLE_AFTER_DEADLINE));
+        Map<Long, List<Entry>> entriesByMeasure = entriesByMeasure(visible);
+        return visible.stream()
+                .map(goal -> new GoalSummary(goal.getId(), goal.getName(), situation(paces(goal, entriesByMeasure))))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    GoalView find(String email, long goalId) {
+        return goals.findByIdAndUserEmail(goalId, email)
+                .map(goal -> toView(goal, entries.findByMeasureGoalInOrderByEntryDate(List.of(goal))))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Meta não encontrada."));
+    }
+
+    private GoalView toView(Goal goal, List<Entry> goalEntries) {
+        Map<Long, List<Entry>> entriesByMeasure = groupByMeasure(goalEntries);
+        List<MeasureView> measures = goal.getMeasures().stream()
+                .map(measure -> toView(measure, entriesByMeasure.getOrDefault(measure.getId(), List.of())))
+                .toList();
+        return new GoalView(goal.getId(), goal.getName(), goal.getStartDate(), goal.getDeadline(), today(),
+                situation(measures.stream().map(MeasureView::pace).toList()), measures);
+    }
+
+    private MeasureView toView(Measure measure, List<Entry> measureEntries) {
+        List<EntryView> history = measureEntries.stream()
+                .map(entry -> new EntryView(entry.getEntryDate(), entry.getValue(), entry.getNote()))
+                .toList();
+        return new MeasureView(measure.getId(), measure.getName(), measure.getUnit(), measure.getStartValue(),
+                measure.getTargetValue(), pace(measure, measureEntries), history);
+    }
+
+    private List<Pace> paces(Goal goal, Map<Long, List<Entry>> entriesByMeasure) {
+        return goal.getMeasures().stream()
+                .map(measure -> pace(measure, entriesByMeasure.getOrDefault(measure.getId(), List.of())))
+                .toList();
+    }
+
+    private Pace pace(Measure measure, List<Entry> measureEntries) {
+        return PaceCalculator.calculate(measure.toPlan(), measureEntries.stream().map(Entry::toReading).toList(), today());
+    }
+
+    /** A meta vale pela medida mais atrasada e só é batida quando todas as medidas forem. */
+    private static Situation situation(List<Pace> paces) {
+        return paces.stream()
+                .filter(pace -> pace.situation() != Situation.REACHED)
+                .min(Comparator.comparingDouble(pace -> pace.progress() - pace.elapsed()))
+                .map(Pace::situation)
+                .orElse(Situation.REACHED);
+    }
+
+    private Map<Long, List<Entry>> entriesByMeasure(List<Goal> goalsToLoad) {
+        return groupByMeasure(entries.findByMeasureGoalInOrderByEntryDate(goalsToLoad));
+    }
+
+    private static Map<Long, List<Entry>> groupByMeasure(List<Entry> goalEntries) {
+        return goalEntries.stream().collect(Collectors.groupingBy(entry -> entry.getMeasure().getId()));
+    }
+
+    private LocalDate today() {
+        return LocalDate.now(clock);
+    }
+}
