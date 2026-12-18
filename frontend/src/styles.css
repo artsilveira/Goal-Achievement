@@ -56,6 +56,13 @@
     scrollbar-width: none;
   }
 
+  /* Com mouse não há como arrastar as abas, então elas quebram linha. */
+  @media (pointer: fine) {
+    .tabs {
+      @apply flex-wrap;
+    }
+  }
+
   /* O contorno de foco fica por dentro porque a rolagem das abas cortaria o de fora. */
   .tab {
     @apply shrink-0 pt-1 pb-2.5 font-medium text-muted -outline-offset-2;

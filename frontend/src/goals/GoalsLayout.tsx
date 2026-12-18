@@ -58,7 +58,7 @@ export function GoalsLayout({ onLeave }: { onLeave: () => void }) {
             Nova meta
           </NavLink>
         </nav>
-        <button className="shrink-0 pt-1 pb-2.5 text-muted" onClick={onLeave}>
+        <button className="shrink-0 self-start pt-1 pb-2.5 text-muted" onClick={onLeave}>
           Sair
         </button>
       </header>
