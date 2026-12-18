@@ -8,6 +8,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
 import java.math.BigDecimal;
+import java.util.Objects;
 
 @Entity
 class Measure {
@@ -42,6 +43,13 @@ class Measure {
 
     MeasurePlan toPlan() {
         return new MeasurePlan(goal.getStartDate(), goal.getDeadline(), startValue, targetValue);
+    }
+
+    boolean isSameAs(Measure other) {
+        return name.equals(other.getName())
+                && Objects.equals(unit, other.getUnit())
+                && startValue.compareTo(other.getStartValue()) == 0
+                && targetValue.compareTo(other.getTargetValue()) == 0;
     }
 
     Long getId() {

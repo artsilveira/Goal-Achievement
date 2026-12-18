@@ -24,9 +24,13 @@ public class AppUser {
         this.passwordHash = passwordHash;
     }
 
-    /** O teclado do celular costuma pôr maiúscula no começo e espaço no fim. */
+    /**
+     * O teclado do celular costuma pôr maiúscula no começo e espaço no fim. O trim() também tira
+     * caracteres invisíveis, como o Spring faz no login: sem ele, o limite de tentativas contaria
+     * "ana@exemplo.com" e o mesmo email com um desses caracteres como pessoas diferentes.
+     */
     public static String normalizeEmail(String email) {
-        return email == null ? "" : email.strip().toLowerCase(Locale.ROOT);
+        return email == null ? "" : email.trim().strip().toLowerCase(Locale.ROOT);
     }
 
     public Long getId() {

@@ -14,6 +14,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 
 @Entity
 class Goal {
@@ -46,6 +47,12 @@ class Goal {
 
     void addMeasure(String name, String unit, BigDecimal startValue, BigDecimal targetValue) {
         measures.add(new Measure(this, measures.size(), name, unit, startValue, targetValue));
+    }
+
+    boolean hasSameMeasures(Goal other) {
+        List<Measure> others = other.getMeasures();
+        return measures.size() == others.size()
+                && IntStream.range(0, measures.size()).allMatch(i -> measures.get(i).isSameAs(others.get(i)));
     }
 
     Long getId() {

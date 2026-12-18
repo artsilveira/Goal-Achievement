@@ -1,6 +1,7 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import type { ReactNode } from 'react'
+import { Link, MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
 import { ApiError, request } from '../api.ts'
 import { benchPress, testGoal } from '../testGoals.ts'
@@ -13,12 +14,14 @@ const requestMock = vi.mocked(request)
 
 afterEach(() => {
   vi.resetAllMocks()
+  vi.useRealTimers()
 })
 
-function openGoal(goal: Goal) {
+function openGoal(goal: Goal, tabs?: ReactNode) {
   requestMock.mockResolvedValueOnce(goal)
   render(
     <MemoryRouter initialEntries={['/metas/1']}>
+      {tabs}
       <Routes>
         <Route path="/metas/:goalId" element={<GoalPage />} />
         <Route path="/metas/:goalId/medidas/:measureId" element={<GoalPage />} />
@@ -62,6 +65,73 @@ test('registro de um dia passado mostra a frase do dia a dia', async () => {
   await user.click(screen.getByRole('button', { name: 'Registrar' }))
 
   expect(await screen.findByText('0,5 kg atrás do ritmo.')).toBeTruthy()
+})
+
+test('um registro que demora não troca a meta que está aberta', async () => {
+  const user = openGoal(benchPress().goal, <Link to="/metas/2">Peso</Link>)
+  await user.click(await screen.findByRole('button', { name: 'Registrar' }))
+  let finishSaving!: (result: unknown) => void
+  requestMock.mockReturnValueOnce(new Promise((resolve) => (finishSaving = resolve)))
+  await user.click(screen.getByRole('button', { name: 'Registrar' }))
+  requestMock.mockResolvedValueOnce(testGoal([{ name: 'Peso corporal' }], { id: 2 }))
+  await user.click(screen.getByRole('link', { name: 'Peso' }))
+  await screen.findByText('Peso corporal')
+
+  await act(async () => finishSaving({ goal: afterEntry, change: null }))
+
+  expect(screen.getByText('Peso corporal')).toBeTruthy()
+})
+
+/** O relógio vai para 17 de junho; a meta foi aberta no dia 15. */
+function twoDaysLater() {
+  vi.useFakeTimers({ now: new Date('2027-06-17T12:00:00Z'), toFake: ['Date'] })
+  requestMock.mockResolvedValueOnce(benchPress({}, { today: '2027-06-17' }).goal)
+}
+
+test('de volta ao app em outro dia, o registro vai para o dia certo', async () => {
+  const user = openGoal(benchPress().goal)
+  await user.click(await screen.findByRole('button', { name: 'Registrar' }))
+  await user.click(screen.getByRole('button', { name: 'Aumentar 1' }))
+  twoDaysLater()
+
+  await act(async () => fireEvent(document, new Event('visibilitychange')))
+
+  expect(screen.getByLabelText<HTMLInputElement>('Data').value).toBe('2027-06-17')
+  expect(screen.getByLabelText<HTMLInputElement>('Carga de cada lado, em kg').value).toBe('34')
+})
+
+test('a resposta de um registro não continua na tela no dia seguinte', async () => {
+  const user = openGoal(benchPress().goal)
+  await user.click(await screen.findByRole('button', { name: 'Registrar' }))
+  requestMock.mockResolvedValueOnce({
+    goal: afterEntry,
+    change: { kind: 'WORSE', amount: 3, previousCurrent: 34, previousSituation: 'BEHIND' },
+  })
+  await user.click(screen.getByRole('button', { name: 'Registrar' }))
+  await screen.findByText('Hoje foram 3 kg a menos.')
+  twoDaysLater()
+
+  await act(async () => fireEvent(document, new Event('visibilitychange')))
+
+  expect(screen.queryByText('Hoje foram 3 kg a menos.')).toBeNull()
+})
+
+test('voltar ao app no mesmo dia não recarrega nada', async () => {
+  vi.useFakeTimers({ now: new Date('2027-06-15T15:00:00Z'), toFake: ['Date'] })
+  openGoal(benchPress().goal)
+  await screen.findByRole('button', { name: 'Registrar' })
+
+  await act(async () => fireEvent(document, new Event('visibilitychange')))
+
+  expect(requestMock).toHaveBeenCalledOnce()
+})
+
+test('na lista, uma medida batida ou encerrada mostra o melhor valor', async () => {
+  const reached = { current: 35, best: 40, situation: 'REACHED', reachedOn: '2027-06-01' } as const
+  openGoal(testGoal([{ pace: reached }, { pace: { current: 33, best: 36, situation: 'ENDED' } }]))
+
+  expect(await screen.findByText('40 kg de 40')).toBeTruthy()
+  expect(screen.getByText('36 kg de 40')).toBeTruthy()
 })
 
 test('mostra os 3 últimos registros, e todos a pedido', async () => {

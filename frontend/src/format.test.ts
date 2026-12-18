@@ -1,5 +1,5 @@
-import { expect, test } from 'vitest'
-import { formatCalculated, formatDay, formatMonth, formatShortDay, formatValue, parseDecimal, toInputText } from './format.ts'
+import { expect, test, vi } from 'vitest'
+import { formatCalculated, formatDay, formatMonth, formatShortDay, formatValue, parseDecimal, toInputText, todayInSaoPaulo } from './format.ts'
 
 const TODAY = '2027-06-15'
 
@@ -48,4 +48,10 @@ test('no histórico, a data é curta', () => {
 
 test.each([1234.5, 33, 31.25, -2, 0.1 + 0.2])('o texto do campo volta a ser o mesmo número: %d', (value) => {
   expect(parseDecimal(toInputText(value))).toBeCloseTo(value, 2)
+})
+
+test('hoje é sempre o dia em São Paulo, como na API', () => {
+  vi.useFakeTimers({ now: new Date('2027-06-16T01:30:00Z'), toFake: ['Date'] })
+  expect(todayInSaoPaulo()).toBe('2027-06-15')
+  vi.useRealTimers()
 })

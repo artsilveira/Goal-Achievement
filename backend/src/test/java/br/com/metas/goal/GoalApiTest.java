@@ -1,7 +1,9 @@
 package br.com.metas.goal;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -57,6 +59,29 @@ class GoalApiTest extends GoalApiTestBase {
         postGoal(newUser(), json)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(detail));
+    }
+
+    @Test
+    void sendingTheSameGoalAgainDoesNotDuplicate() throws Exception {
+        String ana = newUser();
+        String bia = newUser();
+        long first = read(createGoal(ana, BENCH_PRESS), "$.id");
+
+        assertThat(read(createGoal(ana, BENCH_PRESS), "$.id")).isEqualTo(first);
+        assertThat(read(createGoal(bia, BENCH_PRESS), "$.id")).isNotEqualTo(first);
+        mvc.perform(get("/api/goals").with(user(ana))).andExpect(jsonPath("$", hasSize(1)));
+    }
+
+    @Test
+    void similarGoalsAreNotTheSame() throws Exception {
+        String ana = newUser();
+        createGoal(ana, BENCH_PRESS);
+
+        createGoal(ana, goal("Supino", "2027-01-01", "2027-12-31", measure("Carga de cada lado", 30, 45)));
+        createGoal(ana, goal("Supino", "2027-01-01", "2027-12-31",
+                measure("Carga de cada lado", 30, 40), measure("Repetições", 5, 12)));
+
+        mvc.perform(get("/api/goals").with(user(ana))).andExpect(jsonPath("$", hasSize(3)));
     }
 
     @Test

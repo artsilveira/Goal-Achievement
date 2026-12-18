@@ -7,38 +7,41 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.stereotype.Component;
 
-/** Bloqueia o login de um email por 15 minutos depois de 5 senhas erradas seguidas. */
+/** Bloqueia o login de um email por 15 minutos depois de 5 tentativas seguidas sem acertar a senha. */
 @Component
 public class LoginAttemptLimiter {
 
-    private static final int MAX_FAILURES = 5;
+    private static final int MAX_ATTEMPTS = 5;
     private static final Duration WINDOW = Duration.ofMinutes(15);
 
-    private final Map<String, Failures> failuresByEmail = new ConcurrentHashMap<>();
+    private final Map<String, Attempts> attemptsByEmail = new ConcurrentHashMap<>();
     private final Clock clock;
 
     public LoginAttemptLimiter(Clock clock) {
         this.clock = clock;
     }
 
-    public boolean isBlocked(String email) {
-        Failures failures = failuresByEmail.get(email);
-        return failures != null && failures.count() >= MAX_FAILURES && !hasExpired(failures);
+    /**
+     * Conta a tentativa e diz se ela pode seguir. Conta antes de conferir a senha, e de uma vez só (merge),
+     * para que várias tentativas ao mesmo tempo não passem todas pelo limite.
+     */
+    public boolean allowAttempt(String email) {
+        attemptsByEmail.values().removeIf(this::hasExpired);
+        Attempts attempts = attemptsByEmail.merge(email, new Attempts(1, clock.instant()),
+                (previous, latest) -> previous.count() < MAX_ATTEMPTS
+                        ? new Attempts(previous.count() + 1, latest.last())
+                        : new Attempts(MAX_ATTEMPTS + 1, previous.last()));
+        return attempts.count() <= MAX_ATTEMPTS;
     }
 
-    public void recordFailure(String email) {
-        failuresByEmail.values().removeIf(this::hasExpired);
-        failuresByEmail.merge(email, new Failures(1, clock.instant()),
-                (previous, latest) -> new Failures(previous.count() + 1, latest.last()));
+    public void clear(String email) {
+        attemptsByEmail.remove(email);
     }
 
-    public void recordSuccess(String email) {
-        failuresByEmail.remove(email);
+    private boolean hasExpired(Attempts attempts) {
+        return !clock.instant().isBefore(attempts.last().plus(WINDOW));
     }
 
-    private boolean hasExpired(Failures failures) {
-        return !clock.instant().isBefore(failures.last().plus(WINDOW));
-    }
-
-    private record Failures(int count, Instant last) {}
+    /** A data é a da última tentativa permitida: insistir durante o bloqueio não o prolonga. */
+    private record Attempts(int count, Instant last) {}
 }

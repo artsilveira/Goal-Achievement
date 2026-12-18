@@ -31,7 +31,7 @@ public class LoginRateLimitFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        if (limiter.isBlocked(AppUser.normalizeEmail(request.getParameter("email")))) {
+        if (!limiter.allowAttempt(AppUser.normalizeEmail(request.getParameter("email")))) {
             ProblemResponse.write(response, HttpStatus.TOO_MANY_REQUESTS,
                     "Muitas tentativas. Tente de novo em 15 minutos.");
             return;

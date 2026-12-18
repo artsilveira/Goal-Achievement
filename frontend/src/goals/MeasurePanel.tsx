@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { formatShortDay, formatValue } from '../format.ts'
 import { dailyMessage, headline, messageAfterEntry, type Message } from '../messages.ts'
-import type { Change, EntryResult, Goal, Measure } from '../types.ts'
+import type { EntryResult, Goal, Measure } from '../types.ts'
 import { EntryForm } from './EntryForm.tsx'
 import { PaceChart } from './PaceChart.tsx'
 
@@ -13,8 +13,10 @@ type Props = { goal: Goal; measure: Measure; onGoalChange: (goal: Goal) => void 
 
 export function MeasurePanel({ goal, measure, onGoalChange }: Props) {
   const [registering, setRegistering] = useState(false)
-  const [lastChange, setLastChange] = useState<Change | null>(null)
+  const [lastResult, setLastResult] = useState<EntryResult>()
   const registerButton = useRef<HTMLButtonElement>(null)
+  // A mensagem fala de hoje, então não vale mais se a tela atravessou a noite aberta.
+  const lastChange = lastResult?.goal.today === goal.today ? lastResult.change : null
   const message = lastChange ? messageAfterEntry(goal, measure, lastChange) : dailyMessage(goal, measure)
 
   /** O formulário some com o foco dentro dele; sem isto, quem usa teclado voltaria ao topo da página. */
@@ -24,7 +26,7 @@ export function MeasurePanel({ goal, measure, onGoalChange }: Props) {
   }
 
   function showResult(result: EntryResult) {
-    setLastChange(result.change)
+    setLastResult(result)
     onGoalChange(result.goal)
     closeForm()
   }

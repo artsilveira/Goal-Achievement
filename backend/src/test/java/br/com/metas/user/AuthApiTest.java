@@ -10,7 +10,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import br.com.metas.TestcontainersConfiguration;
 import jakarta.servlet.http.Cookie;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -108,6 +114,46 @@ class AuthApiTest {
         login(email.toUpperCase(), PASSWORD)
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.detail").value("Muitas tentativas. Tente de novo em 15 minutos."));
+    }
+
+    @Test
+    void invisibleCharactersDoNotAvoidTheBlock() throws Exception {
+        String email = newEmail();
+        register(email, PASSWORD);
+        for (int i = 1; i <= 5; i++) {
+            login(email + Character.toString(i), "senha-errada").andExpect(status().isUnauthorized());
+        }
+
+        login(email + Character.toString(6), PASSWORD).andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void simultaneousAttemptsDoNotAvoidTheBlock() throws Exception {
+        String email = newEmail();
+        register(email, PASSWORD);
+        Callable<Integer> wrongLogin = () -> login(email, "senha-errada").andReturn().getResponse().getStatus();
+
+        List<Integer> statuses = new ArrayList<>();
+        try (var executor = Executors.newFixedThreadPool(10)) {
+            for (Future<Integer> status : executor.invokeAll(Collections.nCopies(10, wrongLogin))) {
+                statuses.add(status.get());
+            }
+        }
+
+        assertThat(statuses).filteredOn(status -> status == 401).hasSize(5);
+        assertThat(statuses).filteredOn(status -> status == 429).hasSize(5);
+    }
+
+    @Test
+    void newAccountCanEnterAfterFailedAttempts() throws Exception {
+        String email = newEmail();
+        for (int i = 0; i < 5; i++) {
+            login(email, PASSWORD).andExpect(status().isUnauthorized());
+        }
+
+        register(email, PASSWORD).andExpect(status().isCreated());
+
+        login(email, PASSWORD).andExpect(status().isNoContent());
     }
 
     @Test

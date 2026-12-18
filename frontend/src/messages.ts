@@ -7,14 +7,20 @@ export type Message = { tone: 'good' | 'late' | 'calm'; lead: string; rest: stri
 const DAY_IN_MS = 86_400_000
 const DAYS_PER_MONTH = 30.44
 
+/** Depois de batida ou encerrada, a medida mostra o melhor valor: uma queda não desfaz o que foi alcançado. */
+export function valueToShow({ pace }: Measure) {
+  return pace.situation === 'REACHED' || pace.situation === 'ENDED' ? pace.best : pace.current
+}
+
 export function headline(goal: Goal, measure: Measure): string {
   const { pace, targetValue, unit } = measure
-  if (pace.situation === 'REACHED') return `${formatValue(pace.best, unit)}. Você conseguiu.`
-  if (pace.situation === 'ENDED') return `${formatValue(pace.best, unit)}. O alvo era ${formatValue(targetValue)}.`
+  const value = formatValue(valueToShow(measure), unit)
+  if (pace.situation === 'REACHED') return `${value}. Você conseguiu.`
+  if (pace.situation === 'ENDED') return `${value}. O alvo era ${formatValue(targetValue)}.`
 
   const missing = formatValue(Math.abs(targetValue - pace.current))
   const verb = isPlural(missing) ? 'Faltam' : 'Falta'
-  return `${formatValue(pace.current, unit)}. ${verb} ${missing} até ${formatMonth(goal.deadline, goal.today)}.`
+  return `${value}. ${verb} ${missing} até ${formatMonth(goal.deadline, goal.today)}.`
 }
 
 /** Título de uma meta com várias medidas. */
@@ -36,6 +42,7 @@ export function goalHeadline(goal: Goal): string {
 export function messageAfterEntry(goal: Goal, measure: Measure, change: Change): Message {
   const { pace, unit } = measure
   if (pace.situation === 'REACHED' || pace.situation === 'ENDED') return dailyMessage(goal, measure)
+  if (change.kind === 'WORSE' && pace.notice === 'LASTING_DROP') return dailyMessage(goal, measure)
 
   const words = directionWords(measure)
   const amount = formatValue(change.amount, unit)

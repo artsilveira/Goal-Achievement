@@ -12,16 +12,19 @@ type Props = {
 
 export function EntryForm({ goal, measure, onSaved, onCancel }: Props) {
   const findEntry = (day: string) => measure.entries.find((entry) => entry.date === day)
-  const todaysEntry = findEntry(goal.today)
-  const [value, setValue] = useState(toInputText(todaysEntry?.value ?? measure.pace.current))
-  const [date, setDate] = useState(goal.today)
-  const [note, setNote] = useState(todaysEntry?.note ?? '')
+  // Cada campo acompanha o dia escolhido até a pessoa mexer nele.
+  const [chosenDate, setChosenDate] = useState<string>()
+  const [typedValue, setTypedValue] = useState<string>()
+  const [typedNote, setTypedNote] = useState<string>()
+  const date = chosenDate ?? goal.today
+  const replaced = findEntry(date)
+  const value = typedValue ?? toInputText(replaced?.value ?? measure.pace.current)
+  const note = typedNote ?? replaced?.note ?? ''
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
-  const replaced = findEntry(date)
 
   function addToValue(step: number) {
-    setValue(toInputText((parseDecimal(value) ?? measure.pace.current) + step))
+    setTypedValue(toInputText((parseDecimal(value) ?? measure.pace.current) + step))
   }
 
   async function submit(event: SubmitEvent) {
@@ -61,7 +64,7 @@ export function EntryForm({ goal, measure, onSaved, onCancel }: Props) {
             required
             value={value}
             onFocus={(event) => event.target.select()}
-            onChange={(event) => setValue(event.target.value)}
+            onChange={(event) => setTypedValue(event.target.value)}
           />
           <button type="button" className="step" aria-label="Aumentar 1" onClick={() => addToValue(1)}>
             +
@@ -77,7 +80,7 @@ export function EntryForm({ goal, measure, onSaved, onCancel }: Props) {
           min={goal.startDate}
           max={goal.today}
           value={date}
-          onChange={(event) => setDate(event.target.value)}
+          onChange={(event) => setChosenDate(event.target.value)}
         />
       </label>
       {replaced && (
@@ -92,7 +95,7 @@ export function EntryForm({ goal, measure, onSaved, onCancel }: Props) {
           maxLength={80}
           placeholder="Ex.: dormi mal"
           value={note}
-          onChange={(event) => setNote(event.target.value)}
+          onChange={(event) => setTypedNote(event.target.value)}
         />
       </label>
       {error && (

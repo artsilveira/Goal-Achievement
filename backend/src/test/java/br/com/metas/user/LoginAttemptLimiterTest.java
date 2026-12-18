@@ -17,49 +17,48 @@ class LoginAttemptLimiterTest {
     private final LoginAttemptLimiter limiter = new LoginAttemptLimiter(clock);
 
     @Test
-    void blocksOnlyAfterFiveFailures() {
-        fail(4);
-        assertThat(limiter.isBlocked(EMAIL)).isFalse();
+    void blocksAfterFiveAttempts() {
+        attempt(5);
 
-        fail(1);
-        assertThat(limiter.isBlocked(EMAIL)).isTrue();
-        assertThat(limiter.isBlocked("bia@exemplo.com")).isFalse();
+        assertThat(limiter.allowAttempt(EMAIL)).isFalse();
+        assertThat(limiter.allowAttempt("bia@exemplo.com")).isTrue();
     }
 
     @Test
-    void unblocksAfterFifteenMinutes() {
-        fail(5);
+    void insistingDoesNotExtendTheBlock() {
+        attempt(5);
 
         clock.advance(Duration.ofMinutes(14));
-        assertThat(limiter.isBlocked(EMAIL)).isTrue();
+        assertThat(limiter.allowAttempt(EMAIL)).isFalse();
+        assertThat(limiter.allowAttempt(EMAIL)).isFalse();
 
         clock.advance(Duration.ofMinutes(1));
-        assertThat(limiter.isBlocked(EMAIL)).isFalse();
+        assertThat(limiter.allowAttempt(EMAIL)).isTrue();
     }
 
     @Test
     void startsCountingAgainAfterBlockExpires() {
-        fail(5);
+        attempt(5);
         clock.advance(Duration.ofMinutes(15));
 
-        fail(1);
+        attempt(5);
 
-        assertThat(limiter.isBlocked(EMAIL)).isFalse();
+        assertThat(limiter.allowAttempt(EMAIL)).isFalse();
     }
 
     @Test
-    void successClearsFailures() {
-        fail(4);
-        limiter.recordSuccess(EMAIL);
+    void clearingStartsOver() {
+        attempt(5);
+        limiter.clear(EMAIL);
 
-        fail(1);
+        attempt(5);
 
-        assertThat(limiter.isBlocked(EMAIL)).isFalse();
+        assertThat(limiter.allowAttempt(EMAIL)).isFalse();
     }
 
-    private void fail(int times) {
+    private void attempt(int times) {
         for (int i = 0; i < times; i++) {
-            limiter.recordFailure(EMAIL);
+            assertThat(limiter.allowAttempt(EMAIL)).isTrue();
         }
     }
 

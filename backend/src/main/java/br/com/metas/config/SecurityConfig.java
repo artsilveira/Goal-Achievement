@@ -34,13 +34,11 @@ public class SecurityConfig {
                         .loginProcessingUrl(LOGIN_PATH)
                         .usernameParameter("email")
                         .successHandler((request, response, authentication) -> {
-                            limiter.recordSuccess(authentication.getName());
+                            limiter.clear(authentication.getName());
                             response.setStatus(HttpStatus.NO_CONTENT.value());
                         })
-                        .failureHandler((request, response, exception) -> {
-                            limiter.recordFailure(AppUser.normalizeEmail(request.getParameter("email")));
-                            ProblemResponse.write(response, HttpStatus.UNAUTHORIZED, "Email ou senha incorretos.");
-                        }))
+                        .failureHandler((request, response, exception) ->
+                                ProblemResponse.write(response, HttpStatus.UNAUTHORIZED, "Email ou senha incorretos.")))
                 .logout(logout -> logout
                         .logoutUrl("/api/auth/logout")
                         .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))

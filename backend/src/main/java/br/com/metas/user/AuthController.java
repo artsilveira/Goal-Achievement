@@ -26,10 +26,12 @@ class AuthController {
 
     private final AppUserRepository users;
     private final PasswordEncoder passwordEncoder;
+    private final LoginAttemptLimiter limiter;
 
-    AuthController(AppUserRepository users, PasswordEncoder passwordEncoder) {
+    AuthController(AppUserRepository users, PasswordEncoder passwordEncoder, LoginAttemptLimiter limiter) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
+        this.limiter = limiter;
     }
 
     @PostMapping("/register")
@@ -40,6 +42,8 @@ class AuthController {
         } catch (DataIntegrityViolationException e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Já existe uma conta com este email.", e);
         }
+        // Quem tentou entrar várias vezes antes de ter conta não pode ficar bloqueado logo depois de criá-la.
+        limiter.clear(registration.email());
     }
 
     @GetMapping("/me")

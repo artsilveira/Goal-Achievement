@@ -75,6 +75,15 @@ test('um dia pior não vira alarme', () => {
   })
 })
 
+test('se a queda já dura 3 semanas, avisa em vez de dizer que foi um dia só', () => {
+  const { goal, measure } = benchPress({
+    pace: { current: 31, best: 33, notice: 'LASTING_DROP', noticeSince: '2027-05-25' },
+  })
+
+  expect(messageAfterEntry(goal, measure, worse(1, 31))).toEqual(dailyMessage(goal, measure))
+  expect(dailyMessage(goal, measure).lead).toBe('Abaixo de 33 kg há 3 semanas.')
+})
+
 test('singular quando a diferença é menor que 2', () => {
   const { goal, measure } = benchPress()
 

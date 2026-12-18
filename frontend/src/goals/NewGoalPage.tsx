@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode, type SubmitEvent } from 'react'
 import { useNavigate, useOutletContext } from 'react-router'
 import { request } from '../api.ts'
-import { localToday, parseDecimal } from '../format.ts'
+import { parseDecimal, todayInSaoPaulo } from '../format.ts'
 import type { Goal, NewGoal } from '../types.ts'
 import type { GoalsContext } from './GoalsLayout.tsx'
 
@@ -15,7 +15,7 @@ export function NewGoalPage() {
   const { reloadGoals } = useOutletContext<GoalsContext>()
   const navigate = useNavigate()
   const [name, setName] = useState('')
-  const [startDate, setStartDate] = useState(localToday)
+  const [startDate, setStartDate] = useState(todayInSaoPaulo)
   const [deadline, setDeadline] = useState('')
   const [measures, setMeasures] = useState<MeasureDraft[]>([emptyMeasure(0)])
   const [showMeasureErrors, setShowMeasureErrors] = useState(false)
@@ -95,7 +95,7 @@ export function NewGoalPage() {
             className="input"
             type="date"
             required
-            min={localToday()}
+            min={todayInSaoPaulo()}
             value={deadline}
             onChange={(event) => setDeadline(event.target.value)}
           />

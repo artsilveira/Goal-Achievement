@@ -79,6 +79,35 @@ test('se hoje já tem registro, abre com ele para corrigir', () => {
   expect(screen.getByLabelText<HTMLInputElement>('Observação, se quiser').value).toBe('dormi mal')
 })
 
+test('ao trocar a data, a observação de hoje não vai para o outro dia', () => {
+  openForm(
+    benchPress({
+      entries: [
+        { date: '2027-06-12', value: 32, note: 'bom treino' },
+        { date: '2027-06-15', value: 31, note: 'dormi mal' },
+      ],
+    }).measure,
+  )
+  const note = screen.getByLabelText<HTMLInputElement>('Observação, se quiser')
+
+  fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2027-06-12' } })
+  expect([valueField().value, note.value]).toEqual(['32', 'bom treino'])
+
+  fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2027-06-01' } })
+  expect([valueField().value, note.value]).toEqual(['33', ''])
+})
+
+test('ao trocar a data, o que já foi digitado continua', async () => {
+  const user = openForm()
+  await typeValue(user, '34')
+  await user.type(screen.getByLabelText('Observação, se quiser'), 'novo')
+
+  fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2027-06-12' } })
+
+  expect(valueField().value).toBe('34')
+  expect(screen.getByLabelText<HTMLInputElement>('Observação, se quiser').value).toBe('novo')
+})
+
 test('avisa quando o registro vai substituir outro', () => {
   openForm()
   expect(screen.queryByText(/substitui/)).toBeNull()

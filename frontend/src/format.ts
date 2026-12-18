@@ -55,9 +55,9 @@ export function formatMonth(date: string, today: string) {
   return year === today.slice(0, 4) ? month : `${month} de ${year}`
 }
 
-/** Hoje no aparelho da pessoa, em AAAA-MM-DD. Nas metas já criadas, vale o "today" que vem da API. */
-export function localToday() {
-  return new Intl.DateTimeFormat('en-CA').format(new Date())
+/** Em AAAA-MM-DD, no mesmo fuso que a API usa. Nas metas já criadas, vale o "today" que vem dela. */
+export function todayInSaoPaulo() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
 }
 
 function dayOfMonth(date: string) {

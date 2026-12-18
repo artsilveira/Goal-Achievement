@@ -50,7 +50,13 @@ class GoalService {
         Goal goal = new Goal(owner, newGoal.name(), newGoal.startDate(), newGoal.deadline());
         newGoal.measures().forEach(measure ->
                 goal.addMeasure(measure.name(), measure.unit(), measure.startValue(), measure.targetValue()));
-        return toView(goals.save(goal), List.of());
+        // Se a resposta se perdeu no caminho e a pessoa tentou de novo, vale a meta que já foi criada.
+        return goals.findByUserEmailAndNameAndStartDateAndDeadline(
+                        email, goal.getName(), goal.getStartDate(), goal.getDeadline()).stream()
+                .filter(goal::hasSameMeasures)
+                .findFirst()
+                .map(existing -> find(email, existing.getId()))
+                .orElseGet(() -> toView(goals.save(goal), List.of()));
     }
 
     @Transactional(readOnly = true)
