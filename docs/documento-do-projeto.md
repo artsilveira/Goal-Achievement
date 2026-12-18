@@ -99,7 +99,7 @@ Início 01/01/2027, prazo 31/12/2027, hoje 15/06/2027 (`t` = 0,4533).
 | Supino, atual 36 | 34,5 | passa do alvo | 0,6 | +8 | adiante |
 | Gramática 60→80, atual 64 | 69,1 | 68,8 | 2,4 | −13 | atrás |
 | Vocabulário 50→80, atual 64 | 63,6 | passa do alvo | 2,4 | +1 | no ritmo |
-| Listening 55→80, atual 68 | 66,3 | passa do alvo | 1,8 | +4 | adiante |
+| Listening 55→80, atual 68 | 66,3 | passa do alvo | 1,8 | +3 | adiante |
 | Peso 90→80, atual 86 | 85,5 | 81,2 | −0,9 | −3 | atrás |
 | Dev, 6 de 12 etapas | 5,4 etapas | não se aplica | não se aplica | +2 | adiante |
 
