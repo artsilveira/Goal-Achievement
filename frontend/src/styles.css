@@ -1,0 +1,66 @@
+@import '@fontsource-variable/archivo/wdth.css';
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Archivo Variable', system-ui, sans-serif;
+  --color-ink: #1c2b33;
+  --color-muted: #55656d;
+  --color-empty: #e9eeed;
+  --color-line: #cfd8d6;
+  --color-good: #17635b;
+  --color-late: #b3391f;
+}
+
+@layer base {
+  html {
+    color: var(--color-ink);
+    background: #ffffff;
+    font-variant-numeric: tabular-nums;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-good);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .page {
+    @apply mx-auto flex min-h-dvh w-full max-w-[480px] flex-col px-5 pt-6 pb-8;
+  }
+
+  .title {
+    @apply text-2xl leading-tight font-bold tracking-tight text-balance;
+    font-stretch: 88%;
+  }
+
+  .button {
+    @apply w-full rounded-[10px] bg-ink px-4 py-3.5 font-semibold text-white;
+  }
+
+  .link {
+    @apply font-semibold underline decoration-line decoration-2 underline-offset-4;
+  }
+
+  .field {
+    @apply flex flex-col gap-1.5 font-semibold;
+  }
+
+  /* 16px ou mais: abaixo disso o iPhone aproxima a tela ao tocar no campo. */
+  .input {
+    @apply w-full rounded-[10px] border border-muted bg-white px-3 py-2.5 text-base font-normal;
+  }
+
+  .error {
+    @apply text-sm font-semibold text-late;
+  }
+}

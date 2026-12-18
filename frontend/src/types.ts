@@ -1,0 +1,61 @@
+/** Formatos da API. Datas vêm como texto, em AAAA-MM-DD. */
+
+export type CurrentUser = { email: string }
+
+export type Situation = 'NOT_STARTED' | 'REACHED' | 'ENDED' | 'ON_PACE' | 'AHEAD' | 'BEHIND'
+export type Notice = 'NONE' | 'NO_ENTRIES' | 'LASTING_DROP' | 'STALLED'
+
+export type Pace = {
+  /** Melhor valor recente, usado nas contas. */
+  current: number
+  best: number
+  progress: number
+  elapsed: number
+  expected: number
+  /** Positiva quando adiante do ritmo, mesmo em metas que descem. */
+  difference: number
+  projection: number | null
+  perMonth: number | null
+  equivalentDate: string
+  weeksDifference: number
+  situation: Situation
+  reachedOn: string | null
+  notice: Notice
+  noticeSince: string | null
+}
+
+export type Entry = { date: string; value: number; note: string | null }
+
+export type Measure = {
+  id: number
+  name: string
+  unit: string | null
+  startValue: number
+  targetValue: number
+  pace: Pace
+  entries: Entry[]
+}
+
+export type Goal = {
+  id: number
+  name: string
+  startDate: string
+  deadline: string
+  today: string
+  situation: Situation
+  measures: Measure[]
+}
+
+export type GoalSummary = { id: number; name: string; situation: Situation }
+
+export type NewMeasure = { name: string; unit: string | null; startValue: number; targetValue: number }
+export type NewGoal = { name: string; startDate: string; deadline: string; measures: NewMeasure[] }
+
+export type Change = {
+  kind: 'IMPROVED' | 'SAME' | 'WORSE'
+  amount: number
+  previousCurrent: number
+  previousSituation: Situation
+}
+
+export type EntryResult = { goal: Goal; change: Change | null }
