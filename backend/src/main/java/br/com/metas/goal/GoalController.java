@@ -1,15 +1,19 @@
 package br.com.metas.goal;
 
+import br.com.metas.goal.GoalDtos.EntryRequest;
+import br.com.metas.goal.GoalDtos.EntryResult;
 import br.com.metas.goal.GoalDtos.GoalSummary;
 import br.com.metas.goal.GoalDtos.GoalView;
 import br.com.metas.goal.GoalDtos.NewGoal;
 import jakarta.validation.Valid;
 import java.security.Principal;
+import java.time.LocalDate;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -39,5 +43,12 @@ class GoalController {
     @GetMapping("/goals/{goalId}")
     GoalView find(@PathVariable long goalId, Principal principal) {
         return goals.find(principal.getName(), goalId);
+    }
+
+    /** Repetir o mesmo envio não duplica nada: a data no endereço identifica o registro. */
+    @PutMapping("/measures/{measureId}/entries/{date}")
+    EntryResult register(@PathVariable long measureId, @PathVariable LocalDate date,
+            @Valid @RequestBody EntryRequest request, Principal principal) {
+        return goals.register(principal.getName(), measureId, date, request);
     }
 }

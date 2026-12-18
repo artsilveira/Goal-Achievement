@@ -89,6 +89,27 @@ final class GoalDtos {
 
     record EntryView(LocalDate date, BigDecimal value, String note) {}
 
+    record EntryRequest(
+            @NotNull(message = "Digite o valor.")
+            @Digits(integer = 10, fraction = 2, message = "Use valores com até 2 casas decimais.")
+            BigDecimal value,
+
+            @Size(max = 80, message = "A observação pode ter até 80 caracteres.")
+            String note) {
+
+        EntryRequest {
+            note = note == null || note.isBlank() ? null : note.strip();
+        }
+    }
+
+    enum ChangeKind { IMPROVED, SAME, WORSE }
+
+    /** Compara o novo valor com o valor atual de antes dele. A diferença é sempre positiva. */
+    record Change(ChangeKind kind, BigDecimal amount, BigDecimal previousCurrent, Situation previousSituation) {}
+
+    /** A mudança é null quando o registro é de um dia passado. */
+    record EntryResult(GoalView goal, Change change) {}
+
     private static String strip(String text) {
         return text == null ? null : text.strip();
     }

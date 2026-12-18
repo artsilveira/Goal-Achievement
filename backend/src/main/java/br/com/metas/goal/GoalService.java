@@ -1,5 +1,9 @@
 package br.com.metas.goal;
 
+import br.com.metas.goal.GoalDtos.Change;
+import br.com.metas.goal.GoalDtos.ChangeKind;
+import br.com.metas.goal.GoalDtos.EntryRequest;
+import br.com.metas.goal.GoalDtos.EntryResult;
 import br.com.metas.goal.GoalDtos.EntryView;
 import br.com.metas.goal.GoalDtos.GoalSummary;
 import br.com.metas.goal.GoalDtos.GoalView;
@@ -10,6 +14,7 @@ import br.com.metas.pace.PaceCalculator;
 import br.com.metas.pace.Situation;
 import br.com.metas.user.AppUser;
 import br.com.metas.user.AppUserRepository;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Comparator;
@@ -63,6 +68,43 @@ class GoalService {
         return goals.findByIdAndUserEmail(goalId, email)
                 .map(goal -> toView(goal, entries.findByMeasureGoalInOrderByEntryDate(List.of(goal))))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Meta não encontrada."));
+    }
+
+    @Transactional
+    EntryResult register(String email, long measureId, LocalDate date, EntryRequest request) {
+        long goalId = goals.findIdByMeasureIdAndUserEmail(measureId, email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Medida não encontrada."));
+        Goal goal = goals.findByIdAndUserEmail(goalId, email).orElseThrow();
+        if (date.isAfter(today())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A data não pode ser no futuro.");
+        }
+        if (date.isBefore(goal.getStartDate())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A data não pode ser antes do início da meta.");
+        }
+
+        Change change = date.equals(today()) ? changeToday(goal, measureId, request.value()) : null;
+        entries.saveForDay(measureId, date, request.value(), request.note());
+        return new EntryResult(find(email, goalId), change);
+    }
+
+    /** Ignora o que já estava registrado hoje, para corrigir um valor digitado errado não parecer uma queda. */
+    private Change changeToday(Goal goal, long measureId, BigDecimal newValue) {
+        Measure measure = goal.getMeasures().stream()
+                .filter(candidate -> candidate.getId() == measureId)
+                .findFirst().orElseThrow();
+        List<Entry> entriesBeforeToday = entries.findByMeasureGoalInOrderByEntryDate(List.of(goal)).stream()
+                .filter(entry -> entry.getMeasure().getId() == measureId && entry.getEntryDate().isBefore(today()))
+                .toList();
+        Pace previous = pace(measure, entriesBeforeToday);
+
+        BigDecimal difference = newValue.subtract(previous.current());
+        int direction = measure.getTargetValue().compareTo(measure.getStartValue());
+        ChangeKind kind = switch (difference.signum() * direction) {
+            case 1 -> ChangeKind.IMPROVED;
+            case 0 -> ChangeKind.SAME;
+            default -> ChangeKind.WORSE;
+        };
+        return new Change(kind, difference.abs(), previous.current(), previous.situation());
     }
 
     private GoalView toView(Goal goal, List<Entry> goalEntries) {
