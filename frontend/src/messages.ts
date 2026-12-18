@@ -17,6 +17,22 @@ export function headline(goal: Goal, measure: Measure): string {
   return `${formatValue(pace.current, unit)}. ${verb} ${formatValue(missing)} até ${formatMonth(goal.deadline, goal.today)}.`
 }
 
+/** Título de uma meta com várias medidas. */
+export function goalHeadline(goal: Goal): string {
+  switch (goal.situation) {
+    case 'NOT_STARTED':
+      return startsOn(goal)
+    case 'ENDED':
+      return endedOn(goal)
+    case 'REACHED':
+      return 'Meta batida!'
+    case 'BEHIND':
+      return `${mostBehind(goal).name} está segurando esta meta.`
+    default:
+      return 'Tudo no ritmo.'
+  }
+}
+
 export function messageAfterEntry(goal: Goal, measure: Measure, change: Change): Message {
   const { pace, unit } = measure
   if (pace.situation === 'REACHED' || pace.situation === 'ENDED') return dailyMessage(goal, measure)
@@ -66,7 +82,7 @@ export function dailyMessage(goal: Goal, measure: Measure): Message {
   const toneOfPace = pace.situation === 'BEHIND' ? 'late' : 'calm'
 
   if (pace.situation === 'NOT_STARTED') {
-    return { tone: 'calm', lead: `Começa em ${formatDay(goal.startDate, goal.today)}.`, rest: '' }
+    return { tone: 'calm', lead: startsOn(goal), rest: '' }
   }
   if (pace.situation === 'REACHED') {
     return {
@@ -78,7 +94,7 @@ export function dailyMessage(goal: Goal, measure: Measure): Message {
   if (pace.situation === 'ENDED') {
     return {
       tone: 'calm',
-      lead: `O prazo terminou em ${formatDay(goal.deadline, goal.today)}.`,
+      lead: endedOn(goal),
       rest: `Você chegou a ${formatValue(pace.best, unit)} de ${formatValue(targetValue)}.`,
     }
   }
@@ -111,6 +127,20 @@ export function dailyMessage(goal: Goal, measure: Measure): Message {
   return { tone: 'good', lead: 'No ritmo.', rest }
 }
 
+function startsOn(goal: Goal) {
+  return `Começa em ${formatDay(goal.startDate, goal.today)}.`
+}
+
+function endedOn(goal: Goal) {
+  return `O prazo terminou em ${formatDay(goal.deadline, goal.today)}.`
+}
+
+function mostBehind(goal: Goal) {
+  return goal.measures
+    .filter(({ pace }) => pace.situation !== 'REACHED')
+    .reduce((worst, measure) => (measure.pace.weeksDifference < worst.pace.weeksDifference ? measure : worst))
+}
+
 function directionWords({ startValue, targetValue }: Measure) {
   return targetValue > startValue
     ? { improved: 'Subiu', improve: 'suba', worse: 'a menos', worseThan: 'Abaixo de' }
@@ -139,19 +169,19 @@ function whenReached(goal: Goal, reachedOn: string) {
   const daysEarly = daysBetween(reachedOn, goal.deadline)
   if (daysEarly < 0) return 'depois do prazo'
   if (daysEarly === 0) return 'no último dia do prazo'
-  const fullMonths = Math.floor(daysEarly / DAYS_PER_MONTH)
-  return `${fullMonths >= 2 ? `mais de ${fullMonths} meses` : duration(daysEarly)} antes do prazo`
+  const isMonths = daysEarly > 2 * DAYS_PER_MONTH
+  return `${isMonths ? 'mais de ' : ''}${duration(daysEarly)} antes do prazo`
 }
 
 function timeSinceNotice(goal: Goal, measure: Measure) {
   return duration(daysBetween(measure.pace.noticeSince!, goal.today))
 }
 
-/** Dias até 2 semanas, semanas até 8 e, daí em diante, meses. */
+/** Dias até 2 semanas, semanas até 8 e, daí em diante, meses completos. */
 function duration(days: number) {
   if (days < 14) return days === 1 ? '1 dia' : `${days} dias`
   if (days < 56) return `${Math.floor(days / 7)} semanas`
-  return `${Math.round(days / DAYS_PER_MONTH)} meses`
+  return `${Math.max(2, Math.floor(days / DAYS_PER_MONTH))} meses`
 }
 
 function daysBetween(from: string, to: string) {

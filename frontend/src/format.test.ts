@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { formatCalculated, formatDay, formatMonth, formatValue, parseDecimal } from './format.ts'
+import { formatCalculated, formatDay, formatMonth, formatShortDay, formatValue, parseDecimal, toInputText } from './format.ts'
 
 const TODAY = '2027-06-15'
 
@@ -37,4 +37,15 @@ test('datas levam o ano só quando é outro', () => {
   expect(formatDay('2028-03-02', TODAY)).toBe('2 de março de 2028')
   expect(formatMonth('2027-12-31', TODAY)).toBe('dezembro')
   expect(formatMonth('2028-03-31', TODAY)).toBe('março de 2028')
+})
+
+test('no histórico, a data é curta', () => {
+  expect(formatShortDay('2027-06-15', TODAY)).toBe('hoje')
+  expect(formatShortDay('2027-06-12', TODAY)).toBe('12 jun')
+  expect(formatShortDay('2027-05-01', TODAY)).toBe('1º mai')
+  expect(formatShortDay('2026-12-20', TODAY)).toBe('20 dez 2026')
+})
+
+test.each([1234.5, 33, 31.25, -2, 0.1 + 0.2])('o texto do campo volta a ser o mesmo número: %d', (value) => {
+  expect(parseDecimal(toInputText(value))).toBeCloseTo(value, 2)
 })

@@ -1,6 +1,7 @@
 const valueFormat = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2, signDisplay: 'negative' })
 const calculatedFormat = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1, signDisplay: 'negative' })
 const monthFormat = new Intl.DateTimeFormat('pt-BR', { month: 'long', timeZone: 'UTC' })
+const shortMonthFormat = new Intl.DateTimeFormat('pt-BR', { month: 'short', timeZone: 'UTC' })
 
 const PLAIN_NUMBER = /^-?\d{1,10}([.,]\d{1,2})?$/
 const GROUPED_NUMBER = /^-?\d{1,3}(\.\d{3})+,\d{1,2}$/
@@ -17,6 +18,11 @@ export function parseDecimal(text: string): number | null {
   return null
 }
 
+/** Texto para preencher um campo de número, sem ponto de milhar, que parseDecimal lê de volta. */
+export function toInputText(value: number) {
+  return String(Math.round(value * 100) / 100).replace('.', ',')
+}
+
 /** Para valores digitados pela pessoa. */
 export function formatValue(value: number, unit?: string | null) {
   return withUnit(valueFormat.format(value), unit)
@@ -29,8 +35,18 @@ export function formatCalculated(value: number, unit?: string | null) {
 }
 
 export function formatDay(date: string, today: string) {
-  const day = Number(date.slice(8))
-  return `${day === 1 ? '1º' : day} de ${formatMonth(date, today)}`
+  return `${dayOfMonth(date)} de ${formatMonth(date, today)}`
+}
+
+export function formatShortDay(date: string, today: string) {
+  if (date === today) return 'hoje'
+  const year = date.slice(0, 4)
+  const day = `${dayOfMonth(date)} ${formatShortMonth(date)}`
+  return year === today.slice(0, 4) ? day : `${day} ${year}`
+}
+
+export function formatShortMonth(date: string) {
+  return shortMonthFormat.format(new Date(date)).replace('.', '')
 }
 
 export function formatMonth(date: string, today: string) {
@@ -42,6 +58,11 @@ export function formatMonth(date: string, today: string) {
 /** Hoje no aparelho da pessoa, em AAAA-MM-DD. Nas metas já criadas, vale o "today" que vem da API. */
 export function localToday() {
   return new Intl.DateTimeFormat('en-CA').format(new Date())
+}
+
+function dayOfMonth(date: string) {
+  const day = Number(date.slice(8))
+  return day === 1 ? '1º' : String(day)
 }
 
 function withUnit(number: string, unit?: string | null) {

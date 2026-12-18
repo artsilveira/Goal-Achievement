@@ -1,0 +1,113 @@
+import { useState, type SubmitEvent } from 'react'
+import { request } from '../api.ts'
+import { formatValue, parseDecimal, toInputText } from '../format.ts'
+import type { EntryResult, Goal, Measure } from '../types.ts'
+
+type Props = {
+  goal: Goal
+  measure: Measure
+  onSaved: (result: EntryResult) => void
+  onCancel: () => void
+}
+
+export function EntryForm({ goal, measure, onSaved, onCancel }: Props) {
+  const findEntry = (day: string) => measure.entries.find((entry) => entry.date === day)
+  const todaysEntry = findEntry(goal.today)
+  const [value, setValue] = useState(toInputText(todaysEntry?.value ?? measure.pace.current))
+  const [date, setDate] = useState(goal.today)
+  const [note, setNote] = useState(todaysEntry?.note ?? '')
+  const [error, setError] = useState('')
+  const [sending, setSending] = useState(false)
+  const replaced = findEntry(date)
+
+  function addToValue(step: number) {
+    setValue(toInputText((parseDecimal(value) ?? measure.pace.current) + step))
+  }
+
+  async function submit(event: SubmitEvent) {
+    event.preventDefault()
+    const number = parseDecimal(value)
+    if (number === null) {
+      setError('Digite um número com até 2 casas decimais.')
+      return
+    }
+    setSending(true)
+    setError('')
+    try {
+      const path = `/api/measures/${measure.id}/entries/${date}`
+      onSaved(await request<EntryResult>(path, { method: 'PUT', json: { value: number, note } }))
+    } catch (failure) {
+      setError((failure as Error).message)
+      setSending(false)
+    }
+  }
+
+  return (
+    <form className="mt-auto flex flex-col gap-4 border-t border-line pt-4" onSubmit={submit}>
+      <div>
+        <label className="mb-1.5 block font-semibold" htmlFor="entry-value">
+          {measure.unit ? `${measure.name}, em ${measure.unit}` : measure.name}
+        </label>
+        <div className="grid grid-cols-[3.5rem_1fr_3.5rem] gap-2">
+          <button type="button" className="step" aria-label="Diminuir 1" onClick={() => addToValue(-1)}>
+            −
+          </button>
+          <input
+            id="entry-value"
+            className="input text-center text-2xl font-bold"
+            inputMode="decimal"
+            autoComplete="off"
+            autoFocus
+            required
+            value={value}
+            onFocus={(event) => event.target.select()}
+            onChange={(event) => setValue(event.target.value)}
+          />
+          <button type="button" className="step" aria-label="Aumentar 1" onClick={() => addToValue(1)}>
+            +
+          </button>
+        </div>
+      </div>
+      <label className="field">
+        Data
+        <input
+          className="input"
+          type="date"
+          required
+          min={goal.startDate}
+          max={goal.today}
+          value={date}
+          onChange={(event) => setDate(event.target.value)}
+        />
+      </label>
+      {replaced && (
+        <p className="text-sm text-muted">
+          Este dia já tem {formatValue(replaced.value, measure.unit)}. O novo registro substitui o anterior.
+        </p>
+      )}
+      <label className="field">
+        Observação, se quiser
+        <input
+          className="input"
+          maxLength={80}
+          placeholder="Ex.: dormi mal"
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+        />
+      </label>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      <div>
+        <button className="button" disabled={sending}>
+          Registrar
+        </button>
+        <button type="button" className="w-full pt-3 text-muted" onClick={onCancel}>
+          Cancelar
+        </button>
+      </div>
+    </form>
+  )
+}

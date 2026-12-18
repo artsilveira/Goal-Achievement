@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { dailyMessage, headline, messageAfterEntry } from './messages.ts'
+import { dailyMessage, goalHeadline, headline, messageAfterEntry } from './messages.ts'
 import { benchPress, testGoal } from './testGoals.ts'
 import type { Change } from './types.ts'
 
@@ -196,6 +196,17 @@ test('sem avanço', () => {
   })
 })
 
+test.each([
+  ['2027-04-30', '6 semanas'],
+  ['2027-04-20', '2 meses'],
+  ['2027-03-29', '2 meses'],
+  ['2027-03-10', '3 meses'],
+])('conta só os meses completos: sem avanço desde %s', (noticeSince, expected) => {
+  const { goal, measure } = benchPress({ pace: { notice: 'STALLED', noticeSince } })
+
+  expect(dailyMessage(goal, measure).lead).toBe(`Sem avanço há ${expected}.`)
+})
+
 test('sem avanço, mas no ritmo, não fica vermelho', () => {
   const { goal, measure } = benchPress({
     pace: { current: 34.5, situation: 'ON_PACE', notice: 'STALLED', noticeSince: '2027-04-14' },
@@ -244,4 +255,24 @@ test('título mostra quanto falta', () => {
 
   const ended = benchPress({ pace: { current: 35, best: 36, situation: 'ENDED' } }, { today: '2028-01-10' })
   expect(headline(ended.goal, ended.measure)).toBe('36 kg. O alvo era 40.')
+})
+
+test('com várias medidas, o título aponta a mais atrasada que ainda falta', () => {
+  const goal = testGoal([
+    { name: 'Listening', pace: { current: 34.5, situation: 'ON_PACE' } },
+    { name: 'Gramática', pace: { current: 32 } },
+    { name: 'Vocabulário', pace: { current: 33 } },
+  ])
+
+  expect(goalHeadline(goal)).toBe('Gramática está segurando esta meta.')
+})
+
+test.each([
+  ['ON_PACE', 'Tudo no ritmo.'],
+  ['AHEAD', 'Tudo no ritmo.'],
+  ['REACHED', 'Meta batida!'],
+  ['NOT_STARTED', 'Começa em 1º de janeiro.'],
+  ['ENDED', 'O prazo terminou em 31 de dezembro.'],
+] as const)('título da meta com várias medidas: %s', (situation, expected) => {
+  expect(goalHeadline(testGoal([{}, {}], { situation }))).toBe(expected)
 })
