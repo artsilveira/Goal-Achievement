@@ -39,6 +39,11 @@ export function formatMonth(date: string, today: string) {
   return year === today.slice(0, 4) ? month : `${month} de ${year}`
 }
 
+/** Hoje no aparelho da pessoa, em AAAA-MM-DD. Nas metas já criadas, vale o "today" que vem da API. */
+export function localToday() {
+  return new Intl.DateTimeFormat('en-CA').format(new Date())
+}
+
 function withUnit(number: string, unit?: string | null) {
   return unit ? `${number} ${unit}` : number
 }

@@ -51,6 +51,20 @@
     @apply font-semibold underline decoration-line decoration-2 underline-offset-4;
   }
 
+  .tabs {
+    @apply flex flex-1 gap-5 overflow-x-auto;
+    scrollbar-width: none;
+  }
+
+  /* O contorno de foco fica por dentro porque a rolagem das abas cortaria o de fora. */
+  .tab {
+    @apply shrink-0 pt-1 pb-2.5 font-medium text-muted -outline-offset-2;
+  }
+
+  .tab[aria-current] {
+    @apply font-bold text-ink shadow-[inset_0_-3px_0_var(--color-good)];
+  }
+
   .field {
     @apply flex flex-col gap-1.5 font-semibold;
   }

@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router'
 import { currentUser, logout, onSessionExpired } from './api.ts'
 import { AuthPage } from './auth/AuthPage.tsx'
+import { GoalsHome, GoalsLayout } from './goals/GoalsLayout.tsx'
+import { NewGoalPage } from './goals/NewGoalPage.tsx'
 
 type Session =
   | { status: 'loading' }
   | { status: 'failed'; message: string }
   | { status: 'out'; notice?: string }
-  | { status: 'in'; email: string }
+  | { status: 'in' }
 
 /** O HashRouter guarda a rota depois do #, então o backend não precisa conhecer as telas do React. */
 export function App() {
@@ -17,7 +19,7 @@ export function App() {
     setSession({ status: 'loading' })
     try {
       const user = await currentUser()
-      setSession(user ? { status: 'in', email: user.email } : { status: 'out' })
+      setSession(user ? { status: 'in' } : { status: 'out' })
     } catch (failure) {
       setSession({ status: 'failed', message: (failure as Error).message })
     }
@@ -42,7 +44,7 @@ export function App() {
   }
 
   if (session.status === 'out') {
-    const enter = (email: string) => setSession({ status: 'in', email })
+    const enter = () => setSession({ status: 'in' })
     return (
       <HashRouter>
         <Routes>
@@ -55,24 +57,21 @@ export function App() {
   }
 
   async function leave() {
-    await logout()
-    setSession({ status: 'out' })
+    try {
+      await logout()
+      setSession({ status: 'out' })
+    } catch (failure) {
+      setSession({ status: 'failed', message: (failure as Error).message })
+    }
   }
 
   return (
     <HashRouter>
       <Routes>
-        <Route
-          path="/metas"
-          element={
-            <main className="page">
-              <p>{session.email}</p>
-              <button className="link" onClick={leave}>
-                Sair
-              </button>
-            </main>
-          }
-        />
+        <Route path="/metas" element={<GoalsLayout onLeave={leave} />}>
+          <Route index element={<GoalsHome />} />
+          <Route path="nova" element={<NewGoalPage />} />
+        </Route>
         <Route path="*" element={<Navigate to="/metas" replace />} />
       </Routes>
     </HashRouter>

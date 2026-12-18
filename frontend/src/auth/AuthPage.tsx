@@ -5,7 +5,7 @@ import { login, register } from '../api.ts'
 type Props = {
   mode: 'login' | 'register'
   notice?: string
-  onEnter: (email: string) => void
+  onEnter: () => void
 }
 
 const TEXTS = {
@@ -35,8 +35,8 @@ export function AuthPage({ mode, notice, onEnter }: Props) {
     setSending(true)
     setError('')
     try {
-      const user = await (mode === 'login' ? login : register)(email, password)
-      onEnter(user.email)
+      await (mode === 'login' ? login : register)(email, password)
+      onEnter()
     } catch (failure) {
       setError((failure as Error).message)
       setSending(false)
