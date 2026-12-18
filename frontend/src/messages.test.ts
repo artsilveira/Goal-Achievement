@@ -257,6 +257,17 @@ test('título mostra quanto falta', () => {
   expect(headline(ended.goal, ended.measure)).toBe('36 kg. O alvo era 40.')
 })
 
+test('o plural acompanha o número que aparece na tela', () => {
+  const twoDecimals = benchPress({ pace: { current: 38.05 } })
+  expect(headline(twoDecimals.goal, twoDecimals.measure)).toBe('38,05 kg. Falta 1,95 até dezembro.')
+
+  const roundsToTwo = benchPress({ pace: { current: 33, difference: -1.96 } })
+  expect(messageAfterEntry(roundsToTwo.goal, roundsToTwo.measure, improved(1, 32)).rest).toMatch(/^Agora faltam 2 kg /)
+
+  const thousands = benchPress({ startValue: 0, targetValue: 5000, pace: { current: 3500 } })
+  expect(headline(thousands.goal, thousands.measure)).toBe('3.500 kg. Faltam 1.500 até dezembro.')
+})
+
 test('com várias medidas, o título aponta a mais atrasada que ainda falta', () => {
   const goal = testGoal([
     { name: 'Listening', pace: { current: 34.5, situation: 'ON_PACE' } },

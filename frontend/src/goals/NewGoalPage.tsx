@@ -95,6 +95,7 @@ export function NewGoalPage() {
             className="input"
             type="date"
             required
+            min={localToday()}
             value={deadline}
             onChange={(event) => setDeadline(event.target.value)}
           />

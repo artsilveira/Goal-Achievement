@@ -65,11 +65,11 @@ function MeasureList({ goal }: { goal: Goal }) {
           return (
             <li key={measure.id} className="border-t border-line">
               <Link className="block py-3" to={`/metas/${goal.id}/medidas/${measure.id}`}>
-                <span className="flex items-baseline justify-between gap-4">
+                <span className="flex flex-wrap items-baseline justify-between gap-x-4">
                   <span className="font-bold underline decoration-line decoration-2 underline-offset-4">
                     {measure.name}
                   </span>
-                  <span className="shrink-0">
+                  <span>
                     {formatValue(measure.pace.current, measure.unit)} de {formatValue(measure.targetValue)}
                   </span>
                 </span>

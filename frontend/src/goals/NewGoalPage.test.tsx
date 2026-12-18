@@ -65,6 +65,12 @@ test('cria a meta e abre a tela dela', async () => {
   })
 })
 
+test('o prazo não pode já ter passado', () => {
+  renderPage()
+
+  expect(screen.getByLabelText<HTMLInputElement>('Prazo').min).toBe('2027-01-01')
+})
+
 test('aceita vírgula nos valores', async () => {
   renderPage()
   const user = await fillGoal({ start: '31,25' })

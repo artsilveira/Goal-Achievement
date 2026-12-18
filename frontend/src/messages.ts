@@ -12,9 +12,9 @@ export function headline(goal: Goal, measure: Measure): string {
   if (pace.situation === 'REACHED') return `${formatValue(pace.best, unit)}. Você conseguiu.`
   if (pace.situation === 'ENDED') return `${formatValue(pace.best, unit)}. O alvo era ${formatValue(targetValue)}.`
 
-  const missing = Math.abs(targetValue - pace.current)
+  const missing = formatValue(Math.abs(targetValue - pace.current))
   const verb = isPlural(missing) ? 'Faltam' : 'Falta'
-  return `${formatValue(pace.current, unit)}. ${verb} ${formatValue(missing)} até ${formatMonth(goal.deadline, goal.today)}.`
+  return `${formatValue(pace.current, unit)}. ${verb} ${missing} até ${formatMonth(goal.deadline, goal.today)}.`
 }
 
 /** Título de uma meta com várias medidas. */
@@ -44,7 +44,7 @@ export function messageAfterEntry(goal: Goal, measure: Measure, change: Change):
     const keepsCurrent = pace.current === change.previousCurrent
     return {
       tone: 'calm',
-      lead: `Hoje ${isPlural(change.amount) ? 'foram' : 'foi'} ${amount} ${words.worse}.`,
+      lead: `Hoje ${isPlural(amount) ? 'foram' : 'foi'} ${amount} ${words.worse}.`,
       rest: keepsCurrent
         ? `Um dia só não muda seu ritmo: seu melhor recente continua ${formatValue(pace.current, unit)}. Se isso durar 3 semanas, você recebe um aviso.`
         : `${distanceFromPace(measure)} ${whatIsLeft(goal, measure)}`,
@@ -61,7 +61,7 @@ export function messageAfterEntry(goal: Goal, measure: Measure, change: Change):
   const improved = `${words.improved} ${amount}`
   const gap = formatCalculated(Math.abs(pace.difference), unit)
   if (pace.situation === 'BEHIND') {
-    const verb = isPlural(pace.difference) ? 'faltam' : 'falta'
+    const verb = isPlural(gap) ? 'faltam' : 'falta'
     return {
       tone: 'good',
       lead: `${improved}.`,
@@ -157,9 +157,9 @@ function distanceFromPace({ pace, unit }: Measure) {
 function whatIsLeft(goal: Goal, measure: Measure) {
   const { pace, targetValue, unit } = measure
   if (pace.perMonth === null) {
-    const missing = Math.abs(targetValue - pace.current)
+    const missing = formatValue(Math.abs(targetValue - pace.current), unit)
     const verb = isPlural(missing) ? 'Faltam' : 'Falta'
-    return `${verb} ${formatValue(missing, unit)} até ${formatDay(goal.deadline, goal.today)}.`
+    return `${verb} ${missing} até ${formatDay(goal.deadline, goal.today)}.`
   }
   const perMonth = formatCalculated(Math.abs(pace.perMonth), unit)
   return `Para bater ${formatValue(targetValue)} em ${formatMonth(goal.deadline, goal.today)}, ${directionWords(measure).improve} cerca de ${perMonth} por mês.`
@@ -188,7 +188,11 @@ function daysBetween(from: string, to: string) {
   return Math.round((Date.parse(to) - Date.parse(from)) / DAY_IN_MS)
 }
 
-/** Em português, o plural começa em 2: "falta 1,5 kg", "faltam 2 kg". A partir de 1,95, o número arredonda para 2. */
-function isPlural(amount: number) {
-  return Math.abs(amount) >= 1.95
+/**
+ * Em português, o plural começa em 2: "falta 1,5 kg", "faltam 2 kg". Olha o número já
+ * formatado porque 1,96 pode aparecer como "1,96" ou arredondado para "2".
+ */
+function isPlural(shownAmount: string) {
+  const isBelowTwo = /^[01](?![\d.])/.test(shownAmount)
+  return !isBelowTwo
 }

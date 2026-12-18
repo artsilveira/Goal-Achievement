@@ -35,7 +35,7 @@
 
 @layer components {
   .page {
-    @apply mx-auto flex min-h-dvh w-full max-w-[480px] flex-col px-5 pt-6 pb-8;
+    @apply mx-auto flex min-h-dvh w-full max-w-[480px] flex-col px-5 pt-6 pb-8 wrap-anywhere;
   }
 
   .title {
@@ -65,7 +65,7 @@
 
   /* O contorno de foco fica por dentro porque a rolagem das abas cortaria o de fora. */
   .tab {
-    @apply shrink-0 pt-1 pb-2.5 font-medium text-muted -outline-offset-2;
+    @apply max-w-full shrink-0 truncate pt-1 pb-2.5 font-medium text-muted -outline-offset-2;
   }
 
   .tab[aria-current] {
