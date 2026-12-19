@@ -17,13 +17,12 @@ type Props = {
 }
 
 export function EntryForm({ goal, measure, entry, onSaved, onDeleted, onCancel }: Props) {
-  const findEntry = (day: string) => measure.entries.find((entry) => entry.date === day)
   // Cada campo acompanha o dia escolhido até a pessoa mexer nele.
   const [chosenDate, setChosenDate] = useState<string>()
   const [typedValue, setTypedValue] = useState<string>()
   const [typedNote, setTypedNote] = useState<string>()
   const date = entry?.date ?? chosenDate ?? goal.today
-  const replaced = findEntry(date)
+  const replaced = measure.entries.find((saved) => saved.date === date)
   const value = typedValue ?? toInputText(replaced?.value ?? measure.pace.current)
   const note = typedNote ?? replaced?.note ?? ''
   const { error, setError, fail } = useFailure(goal.name)
