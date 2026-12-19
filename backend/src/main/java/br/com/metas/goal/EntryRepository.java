@@ -13,6 +13,8 @@ interface EntryRepository extends JpaRepository<Entry, Long> {
     /** Traz os registros de várias metas em uma consulta só, em vez de uma por medida (N+1). */
     List<Entry> findByMeasureGoalInOrderByEntryDate(Collection<Goal> goals);
 
+    long countByMeasureId(Long measureId);
+
     @Modifying(clearAutomatically = true)
     @Query("delete from Entry e where e.measure.id = :measureId and e.entryDate = :date")
     void deleteForDay(Long measureId, LocalDate date);

@@ -90,7 +90,7 @@ class EditGoalApiTest extends GoalApiTestBase {
                 .andReturn().getResponse().getContentAsString();
         long seriesId = read(added, "$.measures[1].id");
 
-        edit(ana, benchId, measures("Supino", DEADLINE, editedMeasure(seriesId, "Séries", 1, 5)))
+        edit(ana, benchId, removing(loadId, 1, measures("Supino", DEADLINE, editedMeasure(seriesId, "Séries", 1, 5))))
                 .andExpect(jsonPath("$.measures[*].id", contains((int) seriesId)));
 
         getGoal(ana, benchId).andExpect(jsonPath("$.measures[*].name", contains("Séries")));
@@ -99,7 +99,8 @@ class EditGoalApiTest extends GoalApiTestBase {
 
     @Test
     void addsAndRemovesSteps() throws Exception {
-        editDev(step(stepId(0), "Curso"), step(stepId(2), "Currículo"), step(null, "Portfólio"), step(null, "Vaga"))
+        edit(ana, read(dev, "$.id"), removing(stepId(1), 0, steps("Dev",
+                step(stepId(0), "Curso"), step(stepId(2), "Currículo"), step(null, "Portfólio"), step(null, "Vaga"))))
                 .andExpect(jsonPath("$.steps[*].name", contains("Curso", "Currículo", "Portfólio", "Vaga")))
                 .andExpect(jsonPath("$.steps[3].id").isNumber())
                 .andExpect(jsonPath("$.steps[3].completedOn").value(nullValue()))
@@ -184,6 +185,26 @@ class EditGoalApiTest extends GoalApiTestBase {
     }
 
     @Test
+    void deletesOnlyWhatThePersonSawBeingDeleted() throws Exception {
+        String newItem = editedMeasure(null, "Séries", 1, 5);
+        String message = "Esta meta mudou em outra tela. Abra de novo para editar.";
+        String onlySeries = measures("Supino", DEADLINE, newItem);
+
+        // Sem avisar, e avisando que a medida não tinha registros.
+        for (String stale : new String[] {onlySeries, removing(loadId, 0, onlySeries)}) {
+            edit(ana, benchId, stale)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.detail").value(message));
+        }
+        edit(ana, read(dev, "$.id"), removing(stepId(0), 0, steps("Dev",
+                step(stepId(1), "Docker"), step(stepId(2), "Currículo"))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(message));
+
+        getGoal(ana, benchId).andExpect(jsonPath("$.measures[0].entries", hasSize(1)));
+    }
+
+    @Test
     void cannotEditOtherPeoplesGoals() throws Exception {
         edit(newUser(), benchId, measures("Trocada", DEADLINE, load(30, 40)))
                 .andExpect(status().isNotFound())
@@ -216,6 +237,12 @@ class EditGoalApiTest extends GoalApiTestBase {
     private static String steps(String name, String... steps) {
         return """
                 {"name": "%s", "deadline": "%s", "steps": [%s]}""".formatted(name, DEADLINE, String.join(",", steps));
+    }
+
+    /** Declara um item apagado, com quantos registros ou conclusões ele tinha na tela. */
+    private static String removing(long id, int history, String json) {
+        return json.substring(0, json.length() - 1)
+                + ", \"removed\": [{\"id\": %d, \"history\": %d}]}".formatted(id, history);
     }
 
     private static String editedMeasure(Long id, String name, int startValue, int targetValue) {

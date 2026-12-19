@@ -144,7 +144,7 @@ export function EntryForm({ goal, measure, entry, onSaved, onDeleted, onCancel }
           <button className="button" disabled={sending}>
             {entry ? 'Salvar' : 'Registrar'}
           </button>
-          <button type="button" className="w-full pt-3 text-muted" onClick={onCancel}>
+          <button type="button" className="w-full pt-3 text-muted" disabled={sending} onClick={onCancel}>
             Cancelar
           </button>
           {entry && (

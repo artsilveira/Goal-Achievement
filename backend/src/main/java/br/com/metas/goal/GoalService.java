@@ -13,6 +13,7 @@ import br.com.metas.goal.GoalDtos.GoalView;
 import br.com.metas.goal.GoalDtos.MeasureSummary;
 import br.com.metas.goal.GoalDtos.MeasureView;
 import br.com.metas.goal.GoalDtos.NewGoal;
+import br.com.metas.goal.GoalDtos.RemovedItem;
 import br.com.metas.goal.GoalDtos.StepView;
 import br.com.metas.pace.Pace;
 import br.com.metas.pace.PaceCalculator;
@@ -105,6 +106,7 @@ class GoalService {
                 .collect(Collectors.toMap(Step::getId, Function.identity()));
         checkIds(edited.measures().stream().map(EditedMeasure::id), measuresById.keySet());
         checkIds(edited.steps().stream().map(EditedStep::id), stepsById.keySet());
+        checkRemoved(goal, edited);
 
         goal.edit(edited.name(), edited.deadline());
         goal.replaceMeasures(edited.measures().stream().map(item -> {
@@ -142,8 +144,31 @@ class GoalService {
     private static void checkIds(Stream<Long> sentIds, Set<Long> knownIds) {
         List<Long> existing = sentIds.filter(Objects::nonNull).toList();
         if (!knownIds.containsAll(existing) || Set.copyOf(existing).size() < existing.size()) {
-            throw badRequest("Esta meta mudou em outra tela. Abra de novo para editar.");
+            throw changedElsewhere();
         }
+    }
+
+    /**
+     * Só apaga o que a pessoa viu ser apagado. Sem isto, uma tela aberta há mais tempo apagaria, sem
+     * perguntar, uma medida criada ou registros feitos em outro aparelho.
+     */
+    private void checkRemoved(Goal goal, EditedGoal edited) {
+        List<Long> keptMeasures = edited.measures().stream().map(EditedMeasure::id).toList();
+        List<Long> keptSteps = edited.steps().stream().map(EditedStep::id).toList();
+        Stream<RemovedItem> removedMeasures = goal.getMeasures().stream()
+                .map(Measure::getId)
+                .filter(id -> !keptMeasures.contains(id))
+                .map(id -> new RemovedItem(id, entries.countByMeasureId(id)));
+        Stream<RemovedItem> removedSteps = goal.getSteps().stream()
+                .filter(step -> !keptSteps.contains(step.getId()))
+                .map(step -> new RemovedItem(step.getId(), step.getCompletedOn() == null ? 0 : 1));
+        if (!Stream.concat(removedMeasures, removedSteps).allMatch(edited.removed()::contains)) {
+            throw changedElsewhere();
+        }
+    }
+
+    private static ResponseStatusException changedElsewhere() {
+        return badRequest("Esta meta mudou em outra tela. Abra de novo para editar.");
     }
 
     private static ResponseStatusException badRequest(String message) {

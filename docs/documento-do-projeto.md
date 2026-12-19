@@ -194,7 +194,7 @@ Abre na própria tela da meta, com o valor atual já preenchido, botões de −1
 - Depois de criada, dá para editar nome, prazo, partida, alvo, medidas e etapas. O ritmo é recalculado desde o início original.
 - Um prazo novo não pode já ter passado. O atual pode ficar, para dar para renomear uma meta encerrada.
 - Etapas novas vão para o fim da lista. A ordem das outras não muda.
-- Excluir uma meta apaga seus registros e pede confirmação. O mesmo vale ao remover uma medida com registros ou uma etapa concluída. A confirmação diz o que será apagado.
+- Excluir uma meta apaga seus registros e pede confirmação. O mesmo vale ao remover uma medida com registros ou uma etapa concluída. A confirmação diz o que será apagado. Se a meta mudou em outro aparelho e salvar apagaria algo que a pessoa não viu, o app recusa e pede para abrir a edição de novo.
 
 ### Entrar e criar conta
 

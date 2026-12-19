@@ -115,13 +115,16 @@ function EntryHistory({ goal, measure, onCorrect }: EntryHistoryProps) {
         </thead>
         <tbody>
           {visibleEntries.map((entry) => (
-            <tr key={entry.date} className="relative border-t border-line align-baseline text-muted">
+            // A linha inteira aceita o toque. O botão é para teclado e leitor de tela, e o clique dele sobe até aqui.
+            <tr
+              key={entry.date}
+              className="cursor-pointer border-t border-line align-baseline text-muted"
+              onClick={() => onCorrect(entry)}
+            >
               <td className="py-2 pr-5 whitespace-nowrap">
-                {/* O ::after estende a área de toque à linha inteira. */}
                 <button
-                  className="link font-normal after:absolute after:inset-0"
+                  className="link font-normal"
                   aria-label={`Corrigir registro de ${formatShortDay(entry.date, goal.today)}`}
-                  onClick={() => onCorrect(entry)}
                 >
                   {formatShortDay(entry.date, goal.today)}
                 </button>

@@ -77,12 +77,16 @@ export type NewGoal = {
   steps: string[]
 }
 
-/** A meta inteira como deve ficar. Item sem id é novo, e o que faltar é apagado. */
+/** Medida ou etapa apagada, com quantos registros ou conclusões a pessoa viu que ela tinha. */
+export type RemovedItem = { id: number; history: number }
+
+/** A meta inteira como deve ficar. Item sem id é novo. */
 export type EditedGoal = {
   name: string
   deadline: string
   measures: (NewMeasure & { id?: number })[]
   steps: { id?: number; name: string }[]
+  removed: RemovedItem[]
 }
 
 export type Change = {

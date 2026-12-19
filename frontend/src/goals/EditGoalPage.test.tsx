@@ -104,6 +104,7 @@ test('salvar envia a meta inteira, com os ids, e volta à tela dela', async () =
           { id: undefined, name: 'Séries', unit: null, startValue: 1, targetValue: 5 },
         ],
         steps: [],
+        removed: [],
       },
     },
   ])
@@ -148,6 +149,7 @@ test('etapas têm um campo cada, e as novas vão para o fim', async () => {
       { id: 2, name: 'Etapa 2' },
       { id: undefined, name: 'Vaga' },
     ],
+    removed: [],
   })
 })
 
@@ -167,21 +169,26 @@ test('a última etapa não pode ser removida', async () => {
 })
 
 test.each([
-  ['uma medida', english, ['Remover medida 1'], 'Isto apaga Vocabulário e 12 registros. Não dá para desfazer.'],
-  ['um registro', english, ['Remover medida 2'], 'Isto apaga Gramática e 1 registro. Não dá para desfazer.'],
+  ['uma medida', english, ['Remover medida 1'], 'Isto apaga Vocabulário e 12 registros. Não dá para desfazer.', [{ id: 1, history: 12 }]],
+  ['um registro', english, ['Remover medida 2'], 'Isto apaga Gramática e 1 registro. Não dá para desfazer.', [{ id: 2, history: 1 }]],
   [
     'uma etapa concluída',
     () => stepGoal(6),
     ['Remover etapa 1'],
     'Isto apaga a etapa Etapa 1, já concluída. Não dá para desfazer.',
+    [{ id: 1, history: 1 }],
   ],
   [
     'mais de um item',
     english,
     ['Remover medida 1', 'Remover medida 1'],
     'Isto apaga 2 itens com histórico: Vocabulário e Gramática. Não dá para desfazer.',
+    [
+      { id: 1, history: 12 },
+      { id: 2, history: 1 },
+    ],
   ],
-])('apagar %s pede confirmação', async (_, goal, removals, question) => {
+])('apagar %s pede confirmação', async (_, goal, removals, question, removed) => {
   const user = await openEdit(goal())
   for (const removal of removals) await user.click(button(removal))
 
@@ -198,7 +205,7 @@ test.each([
   await user.click(button('Salvar'))
   await confirm(user, 'Apagar e salvar')
   expect(await screen.findByText('tela da meta')).toBeTruthy()
-  expect(sent()[1]!.method).toBe('PUT')
+  expect(sent()[1]!.json).toMatchObject({ removed })
 })
 
 test.each([
@@ -233,6 +240,10 @@ test('mexer no formulário fecha a confirmação', async () => {
 
   expect(screen.queryByRole('button', { name: 'Apagar e salvar' })).toBeNull()
   expect(button('Salvar')).toBeTruthy()
+
+  await user.click(button('Salvar'))
+  await user.click(button('Adicionar medida'))
+  expect(screen.queryByRole('button', { name: 'Apagar e salvar' })).toBeNull()
 })
 
 test('alvo igual à partida mostra o erro no campo e não envia', async () => {

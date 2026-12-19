@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useOutletContext, useParams } from 'react-router'
+import { useNavigate, useOutletContext, useParams } from 'react-router'
 import { request } from '../api.ts'
 import type { Goal } from '../types.ts'
 import type { GoalsContext } from './GoalsLayout.tsx'
@@ -7,7 +7,8 @@ import type { GoalsContext } from './GoalsLayout.tsx'
 /** Busca a meta do endereço ao abrir a tela e atualiza também a lista do ano. */
 export function useGoal() {
   const { goalId } = useParams()
-  const { updateGoal } = useOutletContext<GoalsContext>()
+  const { updateGoal, lastChanged, lastRemovedId } = useOutletContext<GoalsContext>()
+  const navigate = useNavigate()
   const [goal, setGoal] = useState<Goal>()
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(1)
@@ -28,6 +29,14 @@ export function useGoal() {
       abandoned = true
     }
   }, [goalId, attempt])
+
+  useEffect(() => {
+    if (lastChanged) setGoal((open) => (open?.id === lastChanged.id ? lastChanged : open))
+  }, [lastChanged])
+
+  useEffect(() => {
+    if (lastRemovedId === Number(goalId)) navigate('/metas', { replace: true })
+  }, [lastRemovedId, goalId])
 
   /** Um registro demorado pode terminar depois que a pessoa já abriu outra meta. */
   function updateIfStillOpen(changed: Goal) {

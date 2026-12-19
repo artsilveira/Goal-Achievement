@@ -100,7 +100,7 @@ final class GoalDtos {
 
     /**
      * A meta inteira como deve ficar. Item com id já existe e mantém o histórico, sem id é novo, e o que
-     * não vier é apagado. As regras do prazo dependem do início, que não muda, e ficam no GoalService.
+     * for apagado vem em removed. As regras do prazo dependem do início, que não muda, e ficam no GoalService.
      */
     record EditedGoal(
             @NotNull(message = "Dê um nome para a meta.")
@@ -115,12 +115,15 @@ final class GoalDtos {
             List<@NotNull(message = "Confira as medidas.") @Valid EditedMeasure> measures,
 
             @Size(max = 50, message = "A meta pode ter até 50 etapas.")
-            List<@NotNull(message = "Confira as etapas.") @Valid EditedStep> steps) {
+            List<@NotNull(message = "Confira as etapas.") @Valid EditedStep> steps,
+
+            List<RemovedItem> removed) {
 
         EditedGoal {
             name = strip(name);
             measures = measures == null ? List.of() : measures;
             steps = steps == null ? List.of() : steps;
+            removed = removed == null ? List.of() : removed;
         }
 
         @AssertTrue(message = "Escolha medidas ou etapas para a meta.")
@@ -128,6 +131,9 @@ final class GoalDtos {
             return measures.isEmpty() != steps.isEmpty();
         }
     }
+
+    /** Medida ou etapa apagada, com quantos registros ou conclusões ela tinha na tela de quem a apagou. */
+    record RemovedItem(Long id, long history) {}
 
     record EditedMeasure(
             Long id,

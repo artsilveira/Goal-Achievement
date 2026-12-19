@@ -1,10 +1,11 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { ApiError, request } from '../api.ts'
 import { benchPress, stepGoal } from '../testGoals.ts'
 import type { Goal, GoalSummary } from '../types.ts'
+import { EditGoalPage } from './EditGoalPage.tsx'
 import { GoalPage } from './GoalPage.tsx'
 import { GoalsLayout } from './GoalsLayout.tsx'
 import { YearPage } from './YearPage.tsx'
@@ -31,6 +32,7 @@ function openApp(goals: GoalSummary[]) {
         <Route path="/metas" element={<GoalsLayout onLeave={vi.fn()} />}>
           <Route index element={<YearPage />} />
           <Route path=":goalId" element={<GoalPage />} />
+          <Route path=":goalId/editar" element={<EditGoalPage />} />
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -150,4 +152,53 @@ test('sem trocar de aba, a falha aparece só na tela da meta', async () => {
 
   expect((await screen.findByRole('alert')).textContent).toBe('Sem conexão. Confira a internet e tente de novo.')
   expect(screen.queryByRole('button', { name: 'Fechar' })).toBeNull()
+})
+
+/** Abre a edição do supino, toca no botão e volta à meta pela aba antes de a resposta chegar. */
+async function leaveWhileSending(buttons: string[]) {
+  const user = openApp([withValue(33)])
+  requestMock.mockResolvedValueOnce(withValue(33))
+  await user.click(await screen.findByRole('link', { name: 'Supino' }))
+  requestMock.mockResolvedValueOnce(withValue(33))
+  await user.click(await screen.findByRole('link', { name: 'Editar meta' }))
+  let finish!: (changed?: Goal) => void
+  let fail!: (failure: Error) => void
+  for (const name of buttons) {
+    const button = await screen.findByRole<HTMLButtonElement>('button', { name })
+    await waitFor(() => expect(button.disabled).toBe(false), { timeout: 1500 })
+    if (name === buttons.at(-1)) {
+      requestMock.mockReturnValueOnce(new Promise((resolve, reject) => ((finish = resolve), (fail = reject))))
+    }
+    await user.click(button)
+  }
+  requestMock.mockResolvedValueOnce(withValue(33))
+  await user.click(screen.getByRole('link', { name: 'Supino' }))
+  await screen.findByRole('heading', { name: /^33 kg/ })
+  return { finish, fail }
+}
+
+test('uma edição que demora aparece na meta já aberta de novo', async () => {
+  const { finish } = await leaveWhileSending(['Salvar'])
+
+  await act(async () => finish(benchPress({ targetValue: 50 }).goal))
+
+  expect(screen.getByRole('heading', { name: '33 kg. Faltam 17 até dezembro.' })).toBeTruthy()
+})
+
+test('uma exclusão que demora fecha a meta já aberta de novo', async () => {
+  const { finish } = await leaveWhileSending(['Excluir meta', 'Excluir'])
+
+  await act(async () => finish())
+
+  expect(screen.queryByRole('heading', { name: /^33 kg/ })).toBeNull()
+  expect(screen.queryByRole('link', { name: 'Supino' })).toBeNull()
+  expect(screen.getByRole('link', { name: 'Ano' }).getAttribute('aria-current')).toBe('page')
+})
+
+test('se a edição falha depois de sair da tela, o aviso aparece no topo', async () => {
+  const { fail } = await leaveWhileSending(['Salvar'])
+
+  await act(async () => fail(new ApiError(0, 'Sem conexão.')))
+
+  expect(screen.getByRole('alert').textContent).toContain('A mudança em Supino não foi salva. Sem conexão.')
 })

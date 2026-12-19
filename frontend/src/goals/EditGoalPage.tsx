@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import { Link, useNavigate, useOutletContext } from 'react-router'
 import { request } from '../api.ts'
 import { addDays, formatDay, toInputText } from '../format.ts'
-import type { EditedGoal, Goal } from '../types.ts'
+import type { EditedGoal, Goal, RemovedItem } from '../types.ts'
 import { Confirmation } from './Confirmation.tsx'
 import type { GoalsContext } from './GoalsLayout.tsx'
 import { hasErrors, MeasuresFields, toNewMeasure, type MeasureDraft } from './MeasuresFields.tsx'
@@ -47,8 +47,20 @@ function EditGoalForm({ goal }: { goal: Goal }) {
   const saveButton = useRef<HTMLButtonElement>(null)
   const deleteButton = useRef<HTMLButtonElement>(null)
 
-  const lostHistory = describeLostHistory(goal, measures, steps)
+  const removed = findRemoved(goal, measures, steps)
+  const lostHistory = describeLostHistory(goal, removed)
   const earliestDeadline = [goal.today, addDays(goal.startDate, MIN_DAYS)].sort()[1]
+
+  /** A confirmação vale só para o que estava no formulário quando ela abriu. */
+  function changeMeasures(changed: MeasureDraft[]) {
+    setMeasures(changed)
+    setConfirming(undefined)
+  }
+
+  function changeSteps(changed: StepDraft[]) {
+    setSteps(changed)
+    setConfirming(undefined)
+  }
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -70,6 +82,7 @@ function EditGoalForm({ goal }: { goal: Goal }) {
       deadline,
       measures: measures.map((measure) => ({ id: measure.id, ...toNewMeasure(measure) })),
       steps: steps.map(({ id, name }) => ({ id, name })),
+      removed,
     }
     return send(async () => {
       updateGoal(await request<Goal>(`/api/goals/${goal.id}`, { method: 'PUT', json: edited }))
@@ -138,9 +151,9 @@ function EditGoalForm({ goal }: { goal: Goal }) {
       </div>
 
       {goal.stepsPace ? (
-        <StepsFields steps={steps} today={goal.today} onChange={setSteps} />
+        <StepsFields steps={steps} today={goal.today} onChange={changeSteps} />
       ) : (
-        <MeasuresFields measures={measures} showErrors={showFieldErrors} onChange={setMeasures} />
+        <MeasuresFields measures={measures} showErrors={showFieldErrors} onChange={changeMeasures} />
       )}
 
       <div className="mt-auto pt-4">
@@ -247,18 +260,25 @@ function toMeasureDrafts({ measures }: Goal): MeasureDraft[] {
   }))
 }
 
+function findRemoved(goal: Goal, measures: MeasureDraft[], steps: StepDraft[]): RemovedItem[] {
+  const removedMeasures = goal.measures.filter(({ id }) => !measures.some((measure) => measure.id === id))
+  const removedSteps = goal.steps.filter(({ id }) => !steps.some((step) => step.id === id))
+  return [
+    ...removedMeasures.map(({ id, entries }) => ({ id, history: entries.length })),
+    ...removedSteps.map(({ id, completedOn }) => ({ id, history: completedOn ? 1 : 0 })),
+  ]
+}
+
 /** Vazio quando nada com histórico foi removido. */
-function describeLostHistory(goal: Goal, measures: MeasureDraft[], steps: StepDraft[]) {
-  const lostMeasures = goal.measures.filter(
-    ({ id, entries }) => entries.length > 0 && !measures.some((measure) => measure.id === id),
-  )
-  const lostSteps = goal.steps.filter(({ id, completedOn }) => completedOn && !steps.some((step) => step.id === id))
-  const lost = [...lostMeasures, ...lostSteps]
+function describeLostHistory(goal: Goal, removed: RemovedItem[]) {
+  // A meta tem medidas ou etapas, nunca as duas, então os ids não se confundem.
+  const nameOf = (id: number) => [...goal.measures, ...goal.steps].find((item) => item.id === id)!.name
+  const lost = removed.filter(({ history }) => history > 0)
   if (lost.length === 0) return ''
   if (lost.length > 1) {
-    return `Isto apaga ${lost.length} itens com histórico: ${listFormat.format(lost.map(({ name }) => name))}.`
+    return `Isto apaga ${lost.length} itens com histórico: ${listFormat.format(lost.map(({ id }) => nameOf(id)))}.`
   }
-  if (lostSteps.length === 1) return `Isto apaga a etapa ${lostSteps[0].name}, já concluída.`
-  const [{ name, entries }] = lostMeasures
-  return `Isto apaga ${name} e ${entries.length === 1 ? '1 registro' : `${entries.length} registros`}.`
+  const [{ id, history }] = lost
+  if (goal.stepsPace) return `Isto apaga a etapa ${nameOf(id)}, já concluída.`
+  return `Isto apaga ${nameOf(id)} e ${history === 1 ? '1 registro' : `${history} registros`}.`
 }

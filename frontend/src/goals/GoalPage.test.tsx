@@ -281,6 +281,23 @@ test('cancelar a correção não muda nada, e registrar de novo abre no dia de h
   expect(screen.getByLabelText<HTMLInputElement>('Data').value).toBe('2027-06-15')
 })
 
+test('a linha inteira do registro abre a correção', async () => {
+  const user = openGoal(withNote)
+
+  await user.click(await screen.findByText('bom treino'))
+
+  expect(screen.getByRole('heading', { name: 'Registro de 12 de junho' })).toBeTruthy()
+})
+
+test('enquanto salva, não dá para cancelar e abrir outro formulário', async () => {
+  const user = await openCorrection()
+  requestMock.mockReturnValueOnce(new Promise(() => {}))
+
+  await user.click(screen.getByRole('button', { name: 'Salvar' }))
+
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Cancelar' }).disabled).toBe(true)
+})
+
 test('falha ao excluir um registro mantém a tela aberta', async () => {
   const user = await openCorrection()
   await user.click(screen.getByRole('button', { name: 'Excluir registro' }))

@@ -9,6 +9,9 @@ export type GoalsContext = {
   reloadGoals: () => void
   updateGoal: (changed: Goal) => void
   removeGoal: (id: number) => void
+  /** A última mudança. Um envio demorado pode terminar com a mesma meta já aberta em outra tela. */
+  lastChanged?: Goal
+  lastRemovedId?: number
   /** Para a falha de um envio cuja tela já foi fechada. */
   reportFailure: (message: string) => void
 }
@@ -16,6 +19,8 @@ export type GoalsContext = {
 /** Abas do ano e das metas. Fica montado enquanto a pessoa troca de meta. */
 export function GoalsLayout({ onLeave }: { onLeave: () => void }) {
   const [goals, setGoals] = useState<GoalSummary[]>()
+  const [lastChanged, setLastChanged] = useState<Goal>()
+  const [lastRemovedId, setLastRemovedId] = useState<number>()
   const [error, setError] = useState('')
   const [lostFailure, setLostFailure] = useState('')
   const tabs = useRef<HTMLElement>(null)
@@ -32,10 +37,12 @@ export function GoalsLayout({ onLeave }: { onLeave: () => void }) {
 
   /** O registro já devolve a meta recalculada; buscar a lista de novo poderia falhar e deixar o ano desatualizado. */
   function updateGoal(changed: Goal) {
+    setLastChanged(changed)
     setGoals((current) => current?.map((goal) => (goal.id === changed.id ? changed : goal)))
   }
 
   function removeGoal(id: number) {
+    setLastRemovedId(id)
     setGoals((current) => current?.filter((goal) => goal.id !== id))
   }
 
@@ -106,7 +113,15 @@ export function GoalsLayout({ onLeave }: { onLeave: () => void }) {
       <main className="flex flex-1 flex-col">
         <Outlet
           context={
-            { goals, reloadGoals, updateGoal, removeGoal, reportFailure: setLostFailure } satisfies GoalsContext
+            {
+              goals,
+              reloadGoals,
+              updateGoal,
+              removeGoal,
+              lastChanged,
+              lastRemovedId,
+              reportFailure: setLostFailure,
+            } satisfies GoalsContext
           }
         />
       </main>
