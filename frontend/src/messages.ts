@@ -1,16 +1,12 @@
-import { formatCalculated, formatDay, formatMonth, formatValue } from './format.ts'
-import type { Change, Goal, GoalSummary, Measure, MeasureSummary, Situation } from './types.ts'
+import { formatCalculated, formatDay, formatMonth, formatSteps, formatValue } from './format.ts'
+import { columnsOf, valueToShow, type GoalColumn } from './goals/goalColumns.ts'
+import type { Change, Goal, GoalSummary, Measure, Situation } from './types.ts'
 
 /** Vermelho (late) indica atraso em relação ao ritmo, nunca um dia ruim. */
 export type Message = { tone: 'good' | 'late' | 'calm'; lead: string; rest: string }
 
 const DAY_IN_MS = 86_400_000
 const DAYS_PER_MONTH = 30.44
-
-/** Depois de batida ou encerrada, a medida mostra o melhor valor: uma queda não desfaz o que foi alcançado. */
-export function valueToShow({ pace }: Pick<Measure, 'pace'>) {
-  return pace.situation === 'REACHED' || pace.situation === 'ENDED' ? pace.best : pace.current
-}
 
 export function headline(goal: Goal, measure: Measure): string {
   const { pace, targetValue, unit } = measure
@@ -134,21 +130,65 @@ export function dailyMessage(goal: Goal, measure: Measure): Message {
   return { tone: 'good', lead: 'No ritmo.', rest }
 }
 
+/** Só para metas de etapas. */
+export function stepsHeadline(goal: Goal): string {
+  const { completed, total, situation } = goal.stepsPace!
+  const count = `${completed} de ${formatSteps(total)}`
+  if (situation === 'REACHED') return `${count}. Você conseguiu.`
+  if (situation === 'ENDED') return `${count}. O prazo terminou.`
+
+  const missing = total - completed
+  return `${count}. ${missing === 1 ? 'Falta' : 'Faltam'} ${missing} até ${formatMonth(goal.deadline, goal.today)}.`
+}
+
+/** Só para metas de etapas. */
+export function stepsMessage(goal: Goal): Message {
+  const { completed, total, expected, nextStepDue, equivalentDate, situation, reachedOn } = goal.stepsPace!
+
+  switch (situation) {
+    case 'NOT_STARTED':
+      return { tone: 'calm', lead: startsOn(goal), rest: '' }
+    case 'REACHED': {
+      const all = total === 1 ? 'a única etapa' : `as ${total} etapas`
+      return { tone: 'good', lead: 'Meta batida!', rest: `Você concluiu ${all} ${whenReached(goal, reachedOn!)}.` }
+    }
+    case 'ENDED':
+      return { tone: 'calm', lead: endedOn(goal), rest: `Você concluiu ${completed} de ${formatSteps(total)}.` }
+    case 'BEHIND':
+      return {
+        tone: 'late',
+        lead: `${daysOrWeeks(daysBetween(equivalentDate, goal.today))} atrás do ritmo.`,
+        rest: `Conclua ${formatSteps(expected - completed)} para voltar ao ritmo.`,
+      }
+    default: {
+      const ahead = daysOrWeeks(daysBetween(goal.today, equivalentDate))
+      const when = nextStepDue === goal.today ? 'hoje' : `até ${formatDay(nextStepDue!, goal.today)}`
+      return {
+        tone: 'good',
+        lead: situation === 'AHEAD' ? `${ahead} adiante do ritmo.` : 'No ritmo.',
+        rest: `Conclua a próxima ${when} para manter o ritmo.`,
+      }
+    }
+  }
+}
+
 /** Frase de destaque da tela Ano. */
 export function yearMessage(goals: GoalSummary[]): { lead: string; rest: string } {
   const behind = goals.flatMap((goal) =>
-    goal.measures.filter(({ pace }) => pace.situation === 'BEHIND').map((measure) => ({ goal, measure })),
+    columnsOf(goal)
+      .filter(({ pace }) => pace.situation === 'BEHIND')
+      .map((column) => ({ goal, column })),
   )
   if (behind.length > 0) {
-    const { goal, measure } = behind.reduce((worst, other) =>
-      other.measure.pace.weeksDifference < worst.measure.pace.weeksDifference ? other : worst,
+    const { goal, column } = behind.reduce((worst, other) =>
+      other.column.pace.weeksDifference < worst.column.pace.weeksDifference ? other : worst,
     )
-    const name = goal.measures.length === 1 ? goal.name : measure.name
-    const daysBehind = daysBetween(measure.pace.equivalentDate, goal.today)
+    const { name, pace } = column
+    const daysBehind = daysBetween(pace.equivalentDate, goal.today)
     // Só acontece no dia do início, com um valor pior que a partida.
     if (daysBehind === 0) return { lead: `${name} ainda não saiu do ponto de partida`, rest: '' }
     return {
-      lead: `${name} ainda está em ${equivalentTime(goal, measure)}`,
+      lead: `${name} ainda está em ${equivalentTime(goal, column)}`,
       rest: `${timeBehind(daysBehind)} atrás do ritmo.`,
     }
   }
@@ -177,23 +217,28 @@ const SITUATION_TEXT: Record<Situation, string> = {
 /** Diz com palavras o que a coluna mostra com altura e cor, para quem usa leitor de tela. */
 export function describeGoal(goal: GoalSummary): string {
   if (goal.situation === 'NOT_STARTED') return `${goal.name}: começa em ${formatDay(goal.startDate, goal.today)}.`
-  const measures = goal.measures.map((measure) => {
-    const name = goal.measures.length > 1 ? `${measure.name} ` : ''
-    return `${name}${formatValue(valueToShow(measure), measure.unit)}, ${SITUATION_TEXT[measure.pace.situation]}`
+  const columns = columnsOf(goal).map(({ name, value, pace }, _, { length }) => {
+    const prefix = length > 1 ? `${name} ` : ''
+    return `${prefix}${value}, ${SITUATION_TEXT[pace.situation]}`
   })
-  return `${goal.name}: ${measures.join('; ')}.`
+  return `${goal.name}: ${columns.join('; ')}.`
 }
 
 /** No mês atual, "ainda está em junho" não diria nada; aí vale o dia. */
-function equivalentTime({ today }: GoalSummary, { pace }: MeasureSummary) {
+function equivalentTime({ today }: GoalSummary, { pace }: GoalColumn) {
   const isThisMonth = pace.equivalentDate.slice(0, 7) === today.slice(0, 7)
   return isThisMonth ? formatDay(pace.equivalentDate, today) : formatMonth(pace.equivalentDate, today)
 }
 
 /** Conta desde a data equivalente: weeksDifference passaria do tempo de meta com um valor pior que a partida. */
 function timeBehind(days: number) {
-  if (days === 1) return 'É 1 dia'
-  return days < 14 ? `São ${days} dias` : `São ${Math.round(days / 7)} semanas`
+  return `${days === 1 ? 'É' : 'São'} ${daysOrWeeks(days)}`
+}
+
+/** Distância até o ritmo, igual na tela Ano e na tela da meta. */
+function daysOrWeeks(days: number) {
+  if (days < 14) return days === 1 ? '1 dia' : `${days} dias`
+  return `${Math.round(days / 7)} semanas`
 }
 
 function startsOn(goal: Goal) {

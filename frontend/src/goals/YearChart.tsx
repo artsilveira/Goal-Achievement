@@ -1,14 +1,15 @@
 import { Link } from 'react-router'
-import { formatShortDay, formatValue } from '../format.ts'
-import { describeGoal, valueToShow } from '../messages.ts'
-import type { GoalSummary, MeasureSummary } from '../types.ts'
+import { formatShortDay } from '../format.ts'
+import { describeGoal } from '../messages.ts'
+import type { GoalSummary } from '../types.ts'
+import { columnsOf, type GoalColumn } from './goalColumns.ts'
 import { axisMonths, yearColumn, yearPosition } from './yearGeometry.ts'
 
-/** O ano de baixo para cima, com uma coluna por medida. Recebe só metas que passam por este ano. */
+/** O ano de baixo para cima, com uma coluna por medida ou meta de etapas. Recebe só metas que passam por este ano. */
 export function YearChart({ goals }: { goals: GoalSummary[] }) {
   const { today } = goals[0]
   // Larguras fixas, e não pelo texto: três metas cabem em 320px, e a partir daí a faixa rola.
-  const gridTemplateColumns = goals.map((goal) => `minmax(${Math.max(4, goal.measures.length)}rem, 7rem)`).join(' ')
+  const gridTemplateColumns = goals.map((goal) => `minmax(${Math.max(4, columnsOf(goal).length)}rem, 7rem)`).join(' ')
 
   return (
     <div className="relative mb-5">
@@ -45,29 +46,30 @@ function YearAxis({ today }: { today: string }) {
 }
 
 function GoalColumns({ goal }: { goal: GoalSummary }) {
+  const columns = columnsOf(goal)
   return (
     <Link
       className="block text-center text-xs text-muted -outline-offset-2"
       to={`/metas/${goal.id}`}
       aria-label={describeGoal(goal)}
     >
-      <span className="block h-6 truncate">{topLabel(goal)}</span>
+      <span className="block h-6 truncate">{topLabel(goal, columns)}</span>
       <span className="year-height flex gap-1">
-        {goal.measures.map((measure) => (
-          <Column key={measure.id} goal={goal} measure={measure} />
+        {columns.map((column) => (
+          <Column key={column.key} goal={goal} column={column} />
         ))}
       </span>
       <span className="mt-2 block truncate text-sm font-bold text-ink underline decoration-line decoration-2 underline-offset-4">
         {goal.name}
       </span>
-      <span className="block h-5 truncate">{bottomLabel(goal)}</span>
+      <span className="block h-5 truncate">{bottomLabel(goal, columns)}</span>
     </Link>
   )
 }
 
-function Column({ goal, measure }: { goal: GoalSummary; measure: MeasureSummary }) {
-  const { bottom, height, filled } = yearColumn(goal, measure)
-  const { situation } = measure.pace
+function Column({ goal, column }: { goal: GoalSummary; column: GoalColumn }) {
+  const { bottom, height, filled } = yearColumn(goal, column)
+  const { situation } = column.pace
   const color = situation === 'BEHIND' || situation === 'ENDED' ? 'bg-late' : 'bg-good'
 
   return (
@@ -88,14 +90,14 @@ function Column({ goal, measure }: { goal: GoalSummary; measure: MeasureSummary 
   )
 }
 
-function topLabel({ deadline, today, measures }: GoalSummary) {
+function topLabel({ deadline, today }: GoalSummary, columns: GoalColumn[]) {
   const lastYear = deadline.slice(0, 4)
   if (lastYear !== today.slice(0, 4)) return `até ${lastYear}`
-  const targets = new Set(measures.map(({ targetValue, unit }) => formatValue(targetValue, unit)))
-  return targets.size === 1 ? [...targets][0] : `${measures.length} medidas`
+  const targets = new Set(columns.map(({ target }) => target))
+  return targets.size === 1 ? [...targets][0] : `${columns.length} medidas`
 }
 
-function bottomLabel({ situation, startDate, today, measures }: GoalSummary) {
+function bottomLabel({ situation, startDate, today }: GoalSummary, columns: GoalColumn[]) {
   if (situation === 'NOT_STARTED') return `começa ${formatShortDay(startDate, today)}`
-  return measures.length === 1 ? formatValue(valueToShow(measures[0]), measures[0].unit) : ''
+  return columns.length === 1 ? columns[0].value : ''
 }

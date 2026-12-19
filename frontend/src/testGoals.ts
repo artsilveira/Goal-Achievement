@@ -1,8 +1,8 @@
-import type { Goal, Measure, Pace } from './types.ts'
+import type { Goal, Measure, Pace, StepsPace } from './types.ts'
 
 const DAY = 86_400_000
 
-type GoalOptions = Partial<Omit<Goal, 'measures'>>
+type GoalOptions = Partial<Omit<Goal, 'measures' | 'steps' | 'stepsPace'>>
 type MeasureOptions = Partial<Omit<Measure, 'pace'>> & { pace?: Partial<Pace> }
 
 /** Supino do protótipo: de 30 para 40 kg, em 2027, com 33 kg em 15 de junho. */
@@ -20,9 +20,39 @@ export function testGoal(measures: MeasureOptions[], options: GoalOptions = {}):
     today: '2027-06-15',
     situation: 'BEHIND',
     measures: [],
+    stepsPace: null,
+    steps: [],
     ...options,
   }
   goal.measures = measures.map((measure, index) => testMeasure(goal, index, measure))
+  return goal
+}
+
+/** Dev do protótipo, em 2027: etapas 1, 2, 3… feitas em dias seguidos a partir de 10 de janeiro. */
+export function stepGoal(completed: number, pace: Partial<StepsPace> = {}, options: GoalOptions = {}): Goal {
+  const total = pace.total ?? 12
+  const situation = pace.situation ?? 'AHEAD'
+  const goal = testGoal([], { id: 3, name: 'Dev', situation, ...options })
+  const dueDate = (step: number) =>
+    addDays(goal.startDate, Math.round((step / total) * days(goal.startDate, goal.deadline)))
+  const equivalentDate = pace.equivalentDate ?? dueDate(completed)
+
+  goal.steps = Array.from({ length: total }, (_, index) => ({
+    id: index + 1,
+    name: `Etapa ${index + 1}`,
+    completedOn: index < completed ? addDays('2027-01-10', index) : null,
+  }))
+  goal.stepsPace = {
+    completed,
+    total,
+    expected: 5,
+    nextStepDue: completed < total ? dueDate(completed + 1) : null,
+    equivalentDate,
+    weeksDifference: days(goal.today, equivalentDate) / 7,
+    situation,
+    reachedOn: null,
+    ...pace,
+  }
   return goal
 }
 

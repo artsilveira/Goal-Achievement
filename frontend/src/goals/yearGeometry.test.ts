@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
-import { benchPress } from '../testGoals.ts'
+import { benchPress, stepGoal } from '../testGoals.ts'
+import { columnsOf } from './goalColumns.ts'
 import { axisMonths, touchesYear, yearColumn, yearPosition } from './yearGeometry.ts'
 
 const TODAY = '2027-06-15'
@@ -46,6 +47,15 @@ test('meta de mais de um ano ocupa o ano inteiro', () => {
 test('abaixo da partida a coluna fica vazia, e acima do alvo fica cheia', () => {
   expect(columnOf(benchPress({ pace: { current: 25 } }))).toEqual([0, 100, 0])
   expect(columnOf(benchPress({ pace: { current: 45 } }))).toEqual([0, 100, 100])
+})
+
+test.each([
+  ['ON_PACE', TODAY, 45.33],
+  ['BEHIND', '2027-05-02', 33.24],
+] as const)('a coluna de etapas vai até a data equivalente: %s', (situation, equivalentDate, expected) => {
+  const goal = stepGoal(5, { situation, equivalentDate })
+
+  expect(yearColumn(goal, columnsOf(goal)[0]).filled).toBeCloseTo(expected, 2)
 })
 
 test.each([

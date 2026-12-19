@@ -34,6 +34,10 @@ export function formatCalculated(value: number, unit?: string | null) {
   return withUnit(format.format(value), unit)
 }
 
+export function formatSteps(count: number) {
+  return count === 1 ? '1 etapa' : `${count} etapas`
+}
+
 export function formatDay(date: string, today: string) {
   return `${dayOfMonth(date)} de ${formatMonth(date, today)}`
 }

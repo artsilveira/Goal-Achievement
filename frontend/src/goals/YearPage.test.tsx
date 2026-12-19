@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router'
 import { expect, test } from 'vitest'
-import { benchPress, testGoal } from '../testGoals.ts'
+import { benchPress, stepGoal, testGoal } from '../testGoals.ts'
 import type { GoalSummary } from '../types.ts'
 import { YearPage } from './YearPage.tsx'
 
@@ -37,6 +37,16 @@ test('cada medida é uma coluna, e tocar nela abre a meta', async () => {
   await user.click(screen.getByRole('link', { name: 'Supino: 33 kg, atrás do ritmo.' }))
 
   expect(screen.getByText('Meta aberta')).toBeTruthy()
+})
+
+test('meta de etapas é uma coluna só, com o total em cima e as concluídas embaixo', () => {
+  openYear(stepGoal(6))
+  const link = screen.getByRole('link', { name: 'Dev: 6 etapas, adiante do ritmo.' })
+
+  expect(link.getAttribute('href')).toBe('/metas/3')
+  expect(screen.getAllByTestId('column')).toHaveLength(1)
+  expect(within(link).getByText('12 etapas')).toBeTruthy()
+  expect(within(link).getByText('6 etapas')).toBeTruthy()
 })
 
 test('o título é a frase de destaque', () => {

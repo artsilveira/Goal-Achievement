@@ -52,6 +52,7 @@ export function NewGoalPage() {
         startValue: parseDecimal(measure.start)!,
         targetValue: parseDecimal(measure.target)!,
       })),
+      steps: [],
     }
     try {
       const goal = await request<Goal>('/api/goals', { method: 'POST', json: newGoal })

@@ -61,6 +61,7 @@ test('cria a meta e abre a tela dela', async () => {
       startDate: '2027-01-01',
       deadline: '2027-12-31',
       measures: [{ name: 'Carga de cada lado', unit: 'kg', startValue: 30, targetValue: 40 }],
+      steps: [],
     },
   })
 })

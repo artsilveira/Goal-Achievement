@@ -1,6 +1,15 @@
 import { expect, test } from 'vitest'
-import { dailyMessage, describeGoal, goalHeadline, headline, messageAfterEntry, yearMessage } from './messages.ts'
-import { benchPress, testGoal } from './testGoals.ts'
+import {
+  dailyMessage,
+  describeGoal,
+  goalHeadline,
+  headline,
+  messageAfterEntry,
+  stepsHeadline,
+  stepsMessage,
+  yearMessage,
+} from './messages.ts'
+import { benchPress, stepGoal, testGoal } from './testGoals.ts'
 import type { Change } from './types.ts'
 
 const WEIGHT = { name: 'Peso', startValue: 90, targetValue: 80 }
@@ -382,4 +391,67 @@ test('a descrição da coluna diz a situação com palavras', () => {
   expect(describeGoal(benchPress({}, { startDate: '2027-09-01', situation: 'NOT_STARTED' }).goal)).toBe(
     'Supino: começa em 1º de setembro.',
   )
+})
+
+const reached = { situation: 'REACHED', reachedOn: '2027-06-15' } as const
+const behind = { situation: 'BEHIND', expected: 5, equivalentDate: '2027-05-02' } as const
+const afterDeadline = { today: '2028-01-01' }
+
+test.each([
+  ['6 de 12 etapas. Faltam 6 até dezembro.', stepGoal(6)],
+  ['11 de 12 etapas. Falta 1 até dezembro.', stepGoal(11)],
+  ['0 de 1 etapa. Falta 1 até dezembro.', stepGoal(0, { total: 1 })],
+  ['12 de 12 etapas. Você conseguiu.', stepGoal(12, reached)],
+  ['9 de 12 etapas. O prazo terminou.', stepGoal(9, { situation: 'ENDED' }, afterDeadline)],
+])('título da meta de etapas: %s', (expected, goal) => {
+  expect(stepsHeadline(goal)).toBe(expected)
+})
+
+const onPace = (nextStepDue: string) => stepGoal(5, { situation: 'ON_PACE', nextStepDue })
+
+test.each([
+  ['good', '2 semanas adiante do ritmo.', 'Conclua a próxima até 1º de agosto para manter o ritmo.', stepGoal(6)],
+  ['good', 'No ritmo.', 'Conclua a próxima até 2 de julho para manter o ritmo.', onPace('2027-07-02')],
+  ['good', 'No ritmo.', 'Conclua a próxima hoje para manter o ritmo.', onPace('2027-06-15')],
+  ['late', '6 semanas atrás do ritmo.', 'Conclua 2 etapas para voltar ao ritmo.', stepGoal(3, behind)],
+  [
+    'late',
+    '1 dia atrás do ritmo.',
+    'Conclua 1 etapa para voltar ao ritmo.',
+    stepGoal(4, { ...behind, equivalentDate: '2027-06-14' }),
+  ],
+  [
+    'good',
+    'Meta batida!',
+    'Você concluiu as 12 etapas mais de 6 meses antes do prazo.',
+    stepGoal(12, reached),
+  ],
+  [
+    'good',
+    'Meta batida!',
+    'Você concluiu a única etapa no último dia do prazo.',
+    stepGoal(1, { ...reached, total: 1, reachedOn: '2027-12-31' }),
+  ],
+  [
+    'calm',
+    'O prazo terminou em 31 de dezembro de 2027.',
+    'Você concluiu 9 de 12 etapas.',
+    stepGoal(9, { situation: 'ENDED' }, afterDeadline),
+  ],
+  ['calm', 'Começa em 1º de setembro.', '', stepGoal(0, { situation: 'NOT_STARTED' }, { startDate: '2027-09-01' })],
+])('etapas, %s: %s %s', (tone, lead, rest, goal) => {
+  expect(stepsMessage(goal)).toEqual({ tone, lead, rest })
+})
+
+test('no destaque do ano, etapas e medidas disputam pelo mesmo atraso', () => {
+  expect(yearMessage([benchPress().goal, stepGoal(3, behind)]).lead).toBe('Supino ainda está em abril')
+  expect(yearMessage([stepGoal(3, behind)])).toEqual({
+    lead: 'Dev ainda está em maio',
+    rest: 'São 6 semanas atrás do ritmo.',
+  })
+})
+
+test('a descrição da coluna de etapas conta as concluídas', () => {
+  expect(describeGoal(stepGoal(6))).toBe('Dev: 6 etapas, adiante do ritmo.')
+  expect(describeGoal(stepGoal(1))).toBe('Dev: 1 etapa, adiante do ritmo.')
 })

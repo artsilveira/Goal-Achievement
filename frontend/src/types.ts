@@ -36,6 +36,22 @@ export type Measure = {
   entries: Entry[]
 }
 
+export type StepsPace = {
+  completed: number
+  total: number
+  /** Etapas cujo prazo já passou. */
+  expected: number
+  /** Até quando concluir a próxima para manter o ritmo. Null com a meta parada. */
+  nextStepDue: string | null
+  equivalentDate: string
+  weeksDifference: number
+  situation: Situation
+  reachedOn: string | null
+}
+
+export type Step = { id: number; name: string; completedOn: string | null }
+
+/** Tem medidas ou etapas, nunca as duas. Em metas de número, stepsPace é null. */
 export type Goal = {
   id: number
   name: string
@@ -44,14 +60,22 @@ export type Goal = {
   today: string
   situation: Situation
   measures: Measure[]
+  stepsPace: StepsPace | null
+  steps: Step[]
 }
 
 /** O que a lista de metas traz. Uma Goal inteira também serve como GoalSummary. */
 export type MeasureSummary = Omit<Measure, 'startValue' | 'entries'>
-export type GoalSummary = Omit<Goal, 'measures'> & { measures: MeasureSummary[] }
+export type GoalSummary = Omit<Goal, 'measures' | 'steps'> & { measures: MeasureSummary[] }
 
 export type NewMeasure = { name: string; unit: string | null; startValue: number; targetValue: number }
-export type NewGoal = { name: string; startDate: string; deadline: string; measures: NewMeasure[] }
+export type NewGoal = {
+  name: string
+  startDate: string
+  deadline: string
+  measures: NewMeasure[]
+  steps: string[]
+}
 
 export type Change = {
   kind: 'IMPROVED' | 'SAME' | 'WORSE'

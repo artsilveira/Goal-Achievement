@@ -1,5 +1,6 @@
 import { formatShortMonth } from '../format.ts'
-import type { GoalSummary, MeasureSummary } from '../types.ts'
+import type { GoalSummary } from '../types.ts'
+import type { GoalColumn } from './goalColumns.ts'
 
 const AXIS_MONTHS = ['01-01', '04-01', '07-01', '10-01', '12-31']
 /** Mais perto que isso, o nome do mês ficaria por cima de "hoje". */
@@ -19,7 +20,7 @@ export function touchesYear({ startDate, deadline, today }: GoalSummary) {
 }
 
 /** A coluna vai do início ao prazo e é preenchida até a data equivalente ao progresso. */
-export function yearColumn({ startDate, deadline, today }: GoalSummary, { pace }: MeasureSummary) {
+export function yearColumn({ startDate, deadline, today }: GoalSummary, { pace }: Pick<GoalColumn, 'pace'>) {
   const bottom = yearPosition(startDate, today)
   return {
     bottom,
