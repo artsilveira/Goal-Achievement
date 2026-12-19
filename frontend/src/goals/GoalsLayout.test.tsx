@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { request } from '../api.ts'
+import { ApiError, request } from '../api.ts'
 import { benchPress } from '../testGoals.ts'
 import type { GoalSummary } from '../types.ts'
 import { GoalPage } from './GoalPage.tsx'
@@ -94,4 +94,20 @@ test('se só a primeira meta já é de hoje, voltar ao app ainda atualiza as out
   await act(async () => fireEvent(document, new Event('visibilitychange')))
 
   expect(requestMock).toHaveBeenCalledTimes(2)
+})
+
+test('se a lista não atualiza na virada do dia, avisa e deixa tentar de novo', async () => {
+  const user = openApp([withValue(33)])
+  await screen.findByRole('link', { name: /33 kg/ })
+  vi.useFakeTimers({ now: new Date('2027-06-16T12:00:00Z'), toFake: ['Date'] })
+  requestMock.mockRejectedValueOnce(new ApiError(0, 'Sem conexão. Confira a internet e tente de novo.'))
+  await act(async () => fireEvent(document, new Event('visibilitychange')))
+  expect(screen.getByRole('alert').textContent).toContain('Sem conexão.')
+  expect(screen.getByRole('link', { name: /33 kg/ })).toBeTruthy()
+
+  requestMock.mockResolvedValueOnce([benchPress({ pace: { current: 35 } }, { today: '2027-06-16' }).goal])
+  await user.click(screen.getByRole('button', { name: 'Tentar de novo' }))
+
+  expect(await screen.findByRole('link', { name: /35 kg/ })).toBeTruthy()
+  expect(screen.queryByRole('alert')).toBeNull()
 })

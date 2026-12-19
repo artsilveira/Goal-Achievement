@@ -75,6 +75,14 @@ export function GoalsLayout({ onLeave }: { onLeave: () => void }) {
           Sair
         </button>
       </header>
+      {error && (
+        <div className="mb-4 text-sm" role="alert">
+          <p>A lista de metas pode estar desatualizada. {error}</p>
+          <button className="link py-1" onClick={reloadGoals}>
+            Tentar de novo
+          </button>
+        </div>
+      )}
       <main className="flex flex-1 flex-col">
         <Outlet context={{ goals, reloadGoals, updateGoal } satisfies GoalsContext} />
       </main>

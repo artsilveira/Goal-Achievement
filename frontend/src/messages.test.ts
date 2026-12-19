@@ -334,7 +334,7 @@ test('em meta curta, o atraso aparece em dias', () => {
     lead: 'Supino ainda está em 7 de junho',
     rest: 'São 8 dias atrás do ritmo.',
   })
-  expect(yearMessage([benchPress({ pace: { weeksDifference: -0.17 } }, short).goal]).rest).toBe(
+  expect(yearMessage([benchPress({ pace: { equivalentDate: '2027-06-14' } }, short).goal]).rest).toBe(
     'É 1 dia atrás do ritmo.',
   )
 })
@@ -345,6 +345,16 @@ test.each(['ON_PACE', 'AHEAD', 'REACHED'] as const)('sem nada atrás, tudo no ri
   const { goal } = benchPress({ pace: { situation } }, { situation })
   expect(yearMessage([goal])).toEqual({ lead: 'Tudo no ritmo.', rest: '' })
   expect(yearMessage([ended, goal])).toEqual({ lead: 'Tudo no ritmo.', rest: '' })
+})
+
+test('valor abaixo da partida não inventa um atraso maior que o tempo de meta', () => {
+  const on = (today: string) => benchPress({ pace: { current: 28 } }, { today }).goal
+
+  expect(yearMessage([on('2027-01-01')])).toEqual({ lead: 'Supino ainda não saiu do ponto de partida', rest: '' })
+  expect(yearMessage([on('2027-01-10')])).toEqual({
+    lead: 'Supino ainda está em 1º de janeiro',
+    rest: 'São 9 dias atrás do ritmo.',
+  })
 })
 
 test('sem meta em andamento, diz qual começa primeiro', () => {

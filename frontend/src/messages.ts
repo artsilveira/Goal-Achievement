@@ -144,9 +144,12 @@ export function yearMessage(goals: GoalSummary[]): { lead: string; rest: string 
       other.measure.pace.weeksDifference < worst.measure.pace.weeksDifference ? other : worst,
     )
     const name = goal.measures.length === 1 ? goal.name : measure.name
+    const daysBehind = daysBetween(measure.pace.equivalentDate, goal.today)
+    // Só acontece no dia do início, com um valor pior que a partida.
+    if (daysBehind === 0) return { lead: `${name} ainda não saiu do ponto de partida`, rest: '' }
     return {
       lead: `${name} ainda está em ${equivalentTime(goal, measure)}`,
-      rest: `${timeBehind(measure)} atrás do ritmo.`,
+      rest: `${timeBehind(daysBehind)} atrás do ritmo.`,
     }
   }
 
@@ -187,8 +190,8 @@ function equivalentTime({ today }: GoalSummary, { pace }: MeasureSummary) {
   return isThisMonth ? formatDay(pace.equivalentDate, today) : formatMonth(pace.equivalentDate, today)
 }
 
-function timeBehind({ pace }: MeasureSummary) {
-  const days = Math.round(-pace.weeksDifference * 7)
+/** Conta desde a data equivalente: weeksDifference passaria do tempo de meta com um valor pior que a partida. */
+function timeBehind(days: number) {
   if (days === 1) return 'É 1 dia'
   return days < 14 ? `São ${days} dias` : `São ${Math.round(days / 7)} semanas`
 }
