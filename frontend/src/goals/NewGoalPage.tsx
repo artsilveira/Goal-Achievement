@@ -166,12 +166,12 @@ function StepsField({ value, error, onChange }: StepsFieldProps) {
   )
 }
 
-/** Ignora linhas em branco, comuns em listas coladas. */
+/** Ignora linhas em branco ou só com caracteres invisíveis, comuns em listas coladas. */
 export function parseSteps(text: string) {
   return text
     .split('\n')
     .map((line) => line.trim())
-    .filter(Boolean)
+    .filter((line) => /[\p{L}\p{N}\p{P}\p{S}]/u.test(line))
 }
 
 function findStepsError(text: string) {

@@ -452,6 +452,6 @@ test('no destaque do ano, etapas e medidas disputam pelo mesmo atraso', () => {
 })
 
 test('a descrição da coluna de etapas conta as concluídas', () => {
-  expect(describeGoal(stepGoal(6))).toBe('Dev: 6 etapas, adiante do ritmo.')
-  expect(describeGoal(stepGoal(1))).toBe('Dev: 1 etapa, adiante do ritmo.')
+  expect(describeGoal(stepGoal(6))).toBe('Dev: 6 de 12 etapas, adiante do ritmo.')
+  expect(describeGoal(stepGoal(1))).toBe('Dev: 1 de 12 etapas, adiante do ritmo.')
 })

@@ -212,3 +212,7 @@ test.each([
   await waitFor(() => expect(document.activeElement).toBe(stepsField()))
   expect(requestMock).not.toHaveBeenCalled()
 })
+
+test('uma linha só com caracteres invisíveis não vira etapa', () => {
+  expect(parseSteps('Curso\n\u200B\nCurrículo')).toEqual(['Curso', 'Currículo'])
+})

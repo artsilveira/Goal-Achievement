@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router'
 import { formatShortDay, formatValue } from '../format.ts'
 import { dailyMessage, headline, messageAfterEntry, type Message } from '../messages.ts'
 import type { Entry, EntryResult, Goal, Measure } from '../types.ts'
+import { ChangeDeadlineLink } from './ChangeDeadlineLink.tsx'
 import { EntryForm } from './EntryForm.tsx'
 import { PaceChart } from './PaceChart.tsx'
 
@@ -73,6 +74,7 @@ export function MeasurePanel({ goal, measure, onGoalChange }: Props) {
         />
       ) : (
         <>
+          <ChangeDeadlineLink goal={goal} />
           <EntryHistory goal={goal} measure={measure} onCorrect={setOpenForm} />
           {measure.pace.situation !== 'NOT_STARTED' && (
             <button ref={registerButton} className="button mt-auto" onClick={() => setOpenForm('new')}>

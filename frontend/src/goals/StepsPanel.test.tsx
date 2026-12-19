@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
 import { ApiError, request } from '../api.ts'
 import { stepGoal } from '../testGoals.ts'
@@ -21,7 +22,7 @@ function Panel({ initial }: { initial: Goal }) {
 }
 
 function openSteps(goal: Goal) {
-  render(<Panel initial={goal} />)
+  render(<Panel initial={goal} />, { wrapper: MemoryRouter })
   return userEvent.setup()
 }
 
@@ -73,6 +74,7 @@ test('as próximas vêm primeiro, e as concluídas depois, da mais recente para 
     'Etapa 2feita em 11 janReabrir',
     'Etapa 1feita em 10 janReabrir',
   ])
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Reabrir Etapa 3' }))
 })
 
 test('concluídas no mesmo dia seguem a ordem das etapas, e as de hoje dizem hoje', () => {

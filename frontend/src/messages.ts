@@ -217,6 +217,10 @@ const SITUATION_TEXT: Record<Situation, string> = {
 /** Diz com palavras o que a coluna mostra com altura e cor, para quem usa leitor de tela. */
 export function describeGoal(goal: GoalSummary): string {
   if (goal.situation === 'NOT_STARTED') return `${goal.name}: começa em ${formatDay(goal.startDate, goal.today)}.`
+  if (goal.stepsPace) {
+    const { completed, total, situation } = goal.stepsPace
+    return `${goal.name}: ${completed} de ${formatSteps(total)}, ${SITUATION_TEXT[situation]}.`
+  }
   const columns = columnsOf(goal)
   const descriptions = columns.map(({ name, value, pace }) => {
     const prefix = columns.length > 1 ? `${name} ` : ''

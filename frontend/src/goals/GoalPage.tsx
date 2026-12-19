@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router'
 import { formatValue } from '../format.ts'
 import { dailyMessage, goalHeadline } from '../messages.ts'
 import type { Goal } from '../types.ts'
+import { ChangeDeadlineLink } from './ChangeDeadlineLink.tsx'
 import { valueToShow } from './goalColumns.ts'
 import { MeasurePanel, TONE_CLASS } from './MeasurePanel.tsx'
 import { CompactPaceChart } from './PaceChart.tsx'
@@ -27,20 +28,28 @@ export function GoalPage() {
   }
   if (!goal) return <div aria-busy="true" />
 
-  if (goal.stepsPace) return <StepsPanel key={goal.id} goal={goal} onGoalChange={updateIfStillOpen} />
-
   const openMeasure =
     goal.measures.length === 1 ? goal.measures[0] : goal.measures.find((measure) => String(measure.id) === measureId)
-  if (!openMeasure) return <MeasureList goal={goal} />
 
   return (
     <>
-      {goal.measures.length > 1 && (
-        <Link className="link mb-4 self-start text-sm" to={`/metas/${goal.id}`}>
-          Todas as medidas
+      <div className="mb-3 flex justify-between gap-4 text-sm">
+        {openMeasure && goal.measures.length > 1 && (
+          <Link className="link" to={`/metas/${goal.id}`}>
+            Todas as medidas
+          </Link>
+        )}
+        <Link className="link ml-auto" to={`/metas/${goal.id}/editar`}>
+          Editar meta
         </Link>
+      </div>
+      {goal.stepsPace ? (
+        <StepsPanel key={goal.id} goal={goal} onGoalChange={updateIfStillOpen} />
+      ) : openMeasure ? (
+        <MeasurePanel key={openMeasure.id} goal={goal} measure={openMeasure} onGoalChange={updateIfStillOpen} />
+      ) : (
+        <MeasureList goal={goal} />
       )}
-      <MeasurePanel key={openMeasure.id} goal={goal} measure={openMeasure} onGoalChange={updateIfStillOpen} />
     </>
   )
 }
@@ -48,8 +57,9 @@ export function GoalPage() {
 function MeasureList({ goal }: { goal: Goal }) {
   return (
     <>
-      <h1 className="title mb-4">{goalHeadline(goal)}</h1>
-      <ul>
+      <h1 className="title">{goalHeadline(goal)}</h1>
+      <ChangeDeadlineLink goal={goal} />
+      <ul className="mt-4">
         {goal.measures.map((measure) => {
           const { tone, lead } = dailyMessage(goal, measure)
           return (

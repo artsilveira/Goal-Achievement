@@ -332,3 +332,29 @@ test('falha ao abrir pode ser tentada de novo', async () => {
 
   expect(await screen.findByText('1,5 kg atrás do ritmo.')).toBeTruthy()
 })
+
+const english = (situation: Goal['situation']) => testGoal([{ name: 'Vocabulário' }, { name: 'Gramática' }], { situation })
+
+test.each([
+  ['uma medida', benchPress().goal, '/metas/1'],
+  ['várias medidas', english('BEHIND'), '/metas/1'],
+  ['uma das medidas', english('BEHIND'), '/metas/1/medidas/2'],
+  ['etapas', stepGoal(6), '/metas/3'],
+])('a tela de %s leva à edição, e só', async (_, goal, path) => {
+  openGoal(goal, undefined, path)
+
+  const link = await screen.findByRole('link', { name: 'Editar meta' })
+  expect(link.getAttribute('href')).toBe(`/metas/${goal.id}/editar`)
+  expect(screen.queryByRole('link', { name: 'Mudar o prazo' })).toBeNull()
+})
+
+test.each([
+  ['uma medida', benchPress({ pace: { situation: 'ENDED' } }, { situation: 'ENDED' }).goal, '/metas/1'],
+  ['várias medidas', english('ENDED'), '/metas/1'],
+  ['etapas', stepGoal(6, { situation: 'ENDED' }), '/metas/3'],
+])('encerrada, a meta de %s oferece mudar o prazo', async (_, goal, path) => {
+  openGoal(goal, undefined, path)
+
+  const link = await screen.findByRole('link', { name: 'Mudar o prazo' })
+  expect(link.getAttribute('href')).toBe(`/metas/${goal.id}/editar`)
+})

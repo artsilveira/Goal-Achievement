@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { request } from '../api.ts'
 import { formatShortDay, formatSteps } from '../format.ts'
 import { stepsHeadline, stepsMessage } from '../messages.ts'
 import type { Goal, Step } from '../types.ts'
+import { ChangeDeadlineLink } from './ChangeDeadlineLink.tsx'
 import { TONE_CLASS } from './MeasurePanel.tsx'
 import { useFailure } from './useFailure.ts'
 
@@ -44,6 +46,7 @@ export function StepsPanel({ goal, onGoalChange }: Props) {
       <p aria-live="polite">
         <strong className={TONE_CLASS[tone]}>{lead}</strong> {rest}
       </p>
+      <ChangeDeadlineLink goal={goal} />
       <StepList
         goal={goal}
         nextStep={nextStep}
@@ -121,6 +124,7 @@ type StepListProps = {
 
 function StepList({ goal, nextStep, canChange, busy, onComplete, onReopen }: StepListProps) {
   const [showAll, setShowAll] = useState(false)
+  const list = useRef<HTMLUListElement>(null)
   const pending = goal.steps.filter(({ completedOn }) => !completedOn)
   const completed = goal.steps
     .filter(({ completedOn }) => completedOn)
@@ -128,9 +132,15 @@ function StepList({ goal, nextStep, canChange, busy, onComplete, onReopen }: Ste
     .sort((one, other) => other.completedOn!.localeCompare(one.completedOn!))
   const visibleCompleted = showAll ? completed : completed.slice(0, RECENT_COMPLETED)
 
+  /** O botão tocado some, então o foco vai para a primeira etapa que apareceu. */
+  function showAllCompleted() {
+    flushSync(() => setShowAll(true))
+    list.current?.children[pending.length + RECENT_COMPLETED].querySelector('button')?.focus()
+  }
+
   return (
     <div className="mt-4 mb-4">
-      <ul>
+      <ul ref={list}>
         {pending.map((step) => (
           <li key={step.id} className="flex items-center justify-between gap-4 border-t border-line py-1">
             <span className={`min-w-0 py-2 ${step === nextStep ? 'font-bold' : ''}`}>{step.name}</span>
@@ -152,7 +162,7 @@ function StepList({ goal, nextStep, canChange, busy, onComplete, onReopen }: Ste
         ))}
       </ul>
       {visibleCompleted.length < completed.length && (
-        <button className="link mt-2 text-sm" onClick={() => setShowAll(true)}>
+        <button className="link mt-2 text-sm" onClick={showAllCompleted}>
           Ver todas as {completed.length} concluídas
         </button>
       )}

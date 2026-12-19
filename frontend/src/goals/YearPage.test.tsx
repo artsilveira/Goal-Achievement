@@ -41,7 +41,7 @@ test('cada medida é uma coluna, e tocar nela abre a meta', async () => {
 
 test('meta de etapas é uma coluna só, com o total em cima e as concluídas embaixo', () => {
   openYear(stepGoal(6))
-  const link = screen.getByRole('link', { name: 'Dev: 6 etapas, adiante do ritmo.' })
+  const link = screen.getByRole('link', { name: 'Dev: 6 de 12 etapas, adiante do ritmo.' })
 
   expect(link.getAttribute('href')).toBe('/metas/3')
   expect(screen.getAllByTestId('column')).toHaveLength(1)
