@@ -1,9 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { ApiError, request } from '../api.ts'
-import { NewGoalPage } from './NewGoalPage.tsx'
+import { NewGoalPage, parseSteps } from './NewGoalPage.tsx'
 
 vi.mock('../api.ts', async (original) => ({ ...(await original()), request: vi.fn() }))
 
@@ -133,4 +133,82 @@ test('erro da API aparece e mantém o que foi digitado', async () => {
   expect((await screen.findByRole('alert')).textContent).toBe('O prazo precisa ser pelo menos 28 dias depois do início.')
   expect(screen.getByLabelText<HTMLInputElement>('Nome da meta').value).toBe('Supino')
   expect(submitButton()).toHaveProperty('disabled', false)
+})
+
+async function fillSteps(text: string) {
+  const user = userEvent.setup()
+  await user.type(screen.getByLabelText('Nome da meta'), 'Dev')
+  fireEvent.change(screen.getByLabelText('Prazo'), { target: { value: '2027-12-31' } })
+  await user.click(screen.getByRole('radio', { name: 'Etapas' }))
+  fireEvent.change(stepsField(), { target: { value: text } })
+  return user
+}
+
+const stepsField = () => screen.getByLabelText<HTMLTextAreaElement>('Etapas, uma por linha')
+
+test('a meta pode ser medida em números ou em etapas, e trocar não apaga o que foi digitado', async () => {
+  renderPage()
+  const user = userEvent.setup()
+  expect(screen.getByRole('group', { name: 'Como medir' })).toBeTruthy()
+  expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Números' }).checked).toBe(true)
+  expect(screen.queryByLabelText('Etapas, uma por linha')).toBeNull()
+  await user.type(screen.getByLabelText('O que você vai medir'), 'Carga')
+
+  await user.click(screen.getByRole('radio', { name: 'Etapas' }))
+  expect(screen.queryByLabelText('O que você vai medir')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Adicionar medida' })).toBeNull()
+  await user.type(stepsField(), 'Currículo')
+
+  await user.click(screen.getByRole('radio', { name: 'Números' }))
+  expect(screen.getByLabelText<HTMLInputElement>('O que você vai medir').value).toBe('Carga')
+  await user.click(screen.getByRole('radio', { name: 'Etapas' }))
+  expect(stepsField().value).toBe('Currículo')
+})
+
+test('cada linha com texto vira uma etapa', async () => {
+  expect(parseSteps('Curso de Spring Boot\r\n\r\n  Currículo  \n')).toEqual(['Curso de Spring Boot', 'Currículo'])
+  renderPage()
+  const user = await fillSteps('Curso de Spring Boot\n\n  Currículo  \n')
+
+  await user.click(submitButton())
+
+  expect(await screen.findByText('Meta aberta')).toBeTruthy()
+  expect(requestMock.mock.calls[0][1]?.json).toEqual({
+    name: 'Dev',
+    startDate: '2027-01-01',
+    deadline: '2027-12-31',
+    measures: [],
+    steps: ['Curso de Spring Boot', 'Currículo'],
+  })
+})
+
+test('em números, um rascunho de etapas não é enviado', async () => {
+  renderPage()
+  const user = await fillSteps('Currículo')
+  await user.click(screen.getByRole('radio', { name: 'Números' }))
+  await user.type(screen.getByLabelText('O que você vai medir'), 'Carga')
+  await user.type(screen.getByLabelText('Partida'), '30')
+  await user.type(screen.getByLabelText('Alvo'), '40')
+
+  await user.click(submitButton())
+
+  expect(requestMock.mock.calls[0][1]?.json).toMatchObject({ measures: [{ name: 'Carga' }], steps: [] })
+})
+
+const longStep = 'a'.repeat(41)
+
+test.each([
+  ['Escreva pelo menos uma etapa.', ' \n '],
+  ['A meta pode ter até 50 etapas. Você escreveu 51.', 'Etapa\n'.repeat(51)],
+  [`Esta etapa passa de 40 caracteres: “${longStep}”`, `Curso\n${longStep}`],
+])('erro nas etapas: %s', async (message, text) => {
+  renderPage()
+  const user = await fillSteps(text)
+
+  await user.click(submitButton())
+
+  expect(stepsField().getAttribute('aria-invalid')).toBe('true')
+  expect(document.getElementById(stepsField().getAttribute('aria-describedby')!)?.textContent).toBe(message)
+  await waitFor(() => expect(document.activeElement).toBe(stepsField()))
+  expect(requestMock).not.toHaveBeenCalled()
 })
