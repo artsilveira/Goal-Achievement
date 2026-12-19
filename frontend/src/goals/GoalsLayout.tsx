@@ -4,12 +4,19 @@ import { request } from '../api.ts'
 import type { Goal, GoalSummary } from '../types.ts'
 import { useReloadOnNewDay } from './useReloadOnNewDay.ts'
 
-export type GoalsContext = { goals: GoalSummary[]; reloadGoals: () => void; updateGoal: (changed: Goal) => void }
+export type GoalsContext = {
+  goals: GoalSummary[]
+  reloadGoals: () => void
+  updateGoal: (changed: Goal) => void
+  /** Para a falha de um envio cuja tela já foi fechada. */
+  reportFailure: (message: string) => void
+}
 
 /** Abas do ano e das metas. Fica montado enquanto a pessoa troca de meta. */
 export function GoalsLayout({ onLeave }: { onLeave: () => void }) {
   const [goals, setGoals] = useState<GoalSummary[]>()
   const [error, setError] = useState('')
+  const [lostFailure, setLostFailure] = useState('')
   const tabs = useRef<HTMLElement>(null)
   const { pathname } = useLocation()
 
@@ -83,8 +90,18 @@ export function GoalsLayout({ onLeave }: { onLeave: () => void }) {
           </button>
         </div>
       )}
+      {lostFailure && (
+        <div className="mb-4 text-sm" role="alert">
+          <p>{lostFailure}</p>
+          <button className="link py-1" onClick={() => setLostFailure('')}>
+            Fechar
+          </button>
+        </div>
+      )}
       <main className="flex flex-1 flex-col">
-        <Outlet context={{ goals, reloadGoals, updateGoal } satisfies GoalsContext} />
+        <Outlet
+          context={{ goals, reloadGoals, updateGoal, reportFailure: setLostFailure } satisfies GoalsContext}
+        />
       </main>
     </div>
   )

@@ -4,6 +4,7 @@ import { formatShortDay, formatSteps } from '../format.ts'
 import { stepsHeadline, stepsMessage } from '../messages.ts'
 import type { Goal, Step } from '../types.ts'
 import { TONE_CLASS } from './MeasurePanel.tsx'
+import { useFailure } from './useFailure.ts'
 
 const RECENT_COMPLETED = 3
 const MANY_STEPS = 20
@@ -14,7 +15,7 @@ type Props = { goal: Goal; onGoalChange: (goal: Goal) => void }
 
 export function StepsPanel({ goal, onGoalChange }: Props) {
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const { error, setError, fail } = useFailure(goal.name)
   const heading = useRef<HTMLHeadingElement>(null)
   const { tone, lead, rest } = stepsMessage(goal)
   const nextStep = goal.steps.find(({ completedOn }) => !completedOn)
@@ -29,7 +30,7 @@ export function StepsPanel({ goal, onGoalChange }: Props) {
       heading.current?.focus({ preventScroll: true })
       setTimeout(() => setBusy(false), DOUBLE_TAP_PAUSE)
     } catch (failure) {
-      setError((failure as Error).message)
+      fail(failure)
       setBusy(false)
     }
   }

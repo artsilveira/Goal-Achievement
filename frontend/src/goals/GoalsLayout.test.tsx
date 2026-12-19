@@ -1,10 +1,10 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { ApiError, request } from '../api.ts'
-import { benchPress } from '../testGoals.ts'
-import type { GoalSummary } from '../types.ts'
+import { benchPress, stepGoal } from '../testGoals.ts'
+import type { Goal, GoalSummary } from '../types.ts'
 import { GoalPage } from './GoalPage.tsx'
 import { GoalsLayout } from './GoalsLayout.tsx'
 import { YearPage } from './YearPage.tsx'
@@ -110,4 +110,38 @@ test('se a lista não atualiza na virada do dia, avisa e deixa tentar de novo', 
 
   expect(await screen.findByRole('link', { name: /35 kg/ })).toBeTruthy()
   expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test.each([
+  ['uma conclusão', 'Dev', stepGoal(6), ['Concluir próxima etapa']],
+  ['um registro', 'Supino', withValue(33), ['Registrar', 'Registrar']],
+])('se %s falha depois da troca de aba, o aviso aparece no topo', async (_, name, goal: Goal, buttons) => {
+  const user = openApp([withValue(33), stepGoal(6)])
+  const tabs = within(await screen.findByRole('navigation', { name: 'Metas' }))
+  requestMock.mockResolvedValueOnce(goal)
+  await user.click(tabs.getByRole('link', { name }))
+  let failSaving!: (failure: Error) => void
+  requestMock.mockReturnValueOnce(new Promise((_, reject) => (failSaving = reject)))
+  for (const button of buttons) await user.click(await screen.findByRole('button', { name: button }))
+  await user.click(tabs.getByRole('link', { name: 'Ano' }))
+
+  await act(async () => failSaving(new ApiError(0, 'Sem conexão. Confira a internet e tente de novo.')))
+
+  expect(screen.getByRole('alert').textContent).toContain(
+    `A mudança em ${name} não foi salva. Sem conexão. Confira a internet e tente de novo.`,
+  )
+  await user.click(screen.getByRole('button', { name: 'Fechar' }))
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test('sem trocar de aba, a falha aparece só na tela da meta', async () => {
+  const user = openApp([stepGoal(6)])
+  requestMock.mockResolvedValueOnce(stepGoal(6))
+  await user.click(await screen.findByRole('link', { name: 'Dev' }))
+  requestMock.mockRejectedValueOnce(new ApiError(0, 'Sem conexão. Confira a internet e tente de novo.'))
+
+  await user.click(await screen.findByRole('button', { name: 'Concluir próxima etapa' }))
+
+  expect((await screen.findByRole('alert')).textContent).toBe('Sem conexão. Confira a internet e tente de novo.')
+  expect(screen.queryByRole('button', { name: 'Fechar' })).toBeNull()
 })

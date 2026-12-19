@@ -2,6 +2,7 @@ import { useState, type SubmitEvent } from 'react'
 import { request } from '../api.ts'
 import { formatValue, parseDecimal, toInputText } from '../format.ts'
 import type { EntryResult, Goal, Measure } from '../types.ts'
+import { useFailure } from './useFailure.ts'
 
 type Props = {
   goal: Goal
@@ -20,7 +21,7 @@ export function EntryForm({ goal, measure, onSaved, onCancel }: Props) {
   const replaced = findEntry(date)
   const value = typedValue ?? toInputText(replaced?.value ?? measure.pace.current)
   const note = typedNote ?? replaced?.note ?? ''
-  const [error, setError] = useState('')
+  const { error, setError, fail } = useFailure(goal.name)
   const [sending, setSending] = useState(false)
 
   function addToValue(step: number) {
@@ -40,7 +41,7 @@ export function EntryForm({ goal, measure, onSaved, onCancel }: Props) {
       const path = `/api/measures/${measure.id}/entries/${date}`
       onSaved(await request<EntryResult>(path, { method: 'PUT', json: { value: number, note } }))
     } catch (failure) {
-      setError((failure as Error).message)
+      fail(failure)
       setSending(false)
     }
   }
