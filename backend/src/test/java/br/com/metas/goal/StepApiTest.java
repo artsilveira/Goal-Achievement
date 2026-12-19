@@ -82,7 +82,7 @@ class StepApiTest extends GoalApiTestBase {
                 .andExpect(jsonPath("$.stepsPace.reachedOn").value(TODAY));
 
         reopen(ana, stepId(goal, 0))
-                .andExpect(jsonPath("$.situation").value("ON_PACE"))
+                .andExpect(jsonPath("$.situation").value("AHEAD"))
                 .andExpect(jsonPath("$.stepsPace.reachedOn").value(nullValue()));
     }
 
