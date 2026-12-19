@@ -53,7 +53,7 @@ Regras:
 - O alvo pode ser **menor** que a partida (ir de 90 para 80 kg). "Melhor" significa sempre "mais perto do alvo, no sentido da meta".
 - Há no máximo **um registro por medida por dia**. Registrar de novo no mesmo dia substitui o valor e a observação.
 - Aceita-se registro com data passada, entre o início da meta e hoje. Datas futuras são recusadas.
-- Registros podem ser corrigidos e excluídos, tocando neles na lista. Uma etapa é concluída com a data de hoje e pode ser reaberta.
+- Registros podem ser corrigidos e excluídos, tocando neles na lista. A correção muda o valor e a observação; para mudar o dia, é excluir e registrar de novo. Uma etapa é concluída com a data de hoje e pode ser reaberta.
 - O início pode ser no passado ou no futuro. Antes do início, a meta mostra "Começa em 1º de janeiro" e não aceita registros.
 - "Hoje" é sempre calculado no fuso `America/Sao_Paulo`. **(escolha minha)**
 
@@ -192,7 +192,9 @@ Abre na própria tela da meta, com o valor atual já preenchido, botões de −1
 - Pede nome, início (hoje por padrão), prazo e como medir. Depois, as medidas ou a lista de etapas.
 - Valida: prazo pelo menos 28 dias depois do início, alvo diferente da partida, de 1 a 5 medidas, de 1 a 50 etapas, nomes de até 40 caracteres.
 - Depois de criada, dá para editar nome, prazo, partida, alvo, medidas e etapas. O ritmo é recalculado desde o início original.
-- Excluir uma meta apaga seus registros e pede confirmação.
+- Um prazo novo não pode já ter passado. O atual pode ficar, para dar para renomear uma meta encerrada.
+- Etapas novas vão para o fim da lista. A ordem das outras não muda.
+- Excluir uma meta apaga seus registros e pede confirmação. O mesmo vale ao remover uma medida com registros ou uma etapa concluída. A confirmação diz o que será apagado.
 
 ### Entrar e criar conta
 
