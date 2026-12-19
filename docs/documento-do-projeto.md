@@ -70,7 +70,7 @@ Tudo é calculado na hora a partir dos registros. Nada disso fica gravado no ban
 | Valor esperado hoje | partida + (alvo − partida) × `t` |
 | Projeção no prazo | partida + (atual − partida) ÷ `t` |
 | Necessário por mês | (alvo − atual) ÷ (dias restantes ÷ 30,44) |
-| Data equivalente | início + `p` × duração; em meta batida ou encerrada, `p` usa o melhor valor |
+| Data equivalente | início + `p` × duração; em meta batida ou encerrada, `p` usa o melhor valor. Em etapas, entre o prazo da última concluída e o da próxima, é hoje; atrás do ritmo, é o prazo que passou |
 | Diferença em semanas | (`p` − `t`) × duração em dias ÷ 7 |
 | Prazo da próxima etapa | início + (concluídas + 1) ÷ total × duração |
 
@@ -80,6 +80,8 @@ Tudo é calculado na hora a partir dos registros. Nada disso fica gravado no ban
 2. **Encerrada:** o prazo passou sem bater.
 3. **No ritmo:** `p` e `t` diferem em até 0,04, cerca de 2 semanas em uma meta de um ano.
 4. **Adiante do ritmo** ou **atrás do ritmo**, conforme o sinal da diferença.
+
+Em metas de etapas, **atrás** é quando o prazo da próxima etapa já passou, e **adiante** é quando `p` passa de `t` em mais de 0,04. As etapas andam aos saltos, e a comparação direta com `t` marcaria atraso em quem está em dia.
 
 A situação de uma meta com várias medidas é a da medida mais atrasada. A meta só é batida quando todas as medidas forem.
 
