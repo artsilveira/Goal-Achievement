@@ -72,6 +72,11 @@
     @apply font-bold text-ink shadow-[inset_0_-3px_0_var(--color-good)];
   }
 
+  /* Cede altura em celulares baixos, para o botão de registrar caber na tela. */
+  .year-height {
+    height: clamp(220px, 42dvh, 310px);
+  }
+
   .field {
     @apply flex flex-col gap-1.5 font-semibold;
   }

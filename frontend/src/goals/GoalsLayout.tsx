@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, Navigate, NavLink, Outlet, useLocation, useOutletContext } from 'react-router'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import { request } from '../api.ts'
 import type { GoalSummary } from '../types.ts'
 
 export type GoalsContext = { goals: GoalSummary[]; reloadGoals: () => void }
 
-/** Abas das metas. Fica montado enquanto a pessoa troca de meta. */
+/** Abas do ano e das metas. Fica montado enquanto a pessoa troca de meta. */
 export function GoalsLayout({ onLeave }: { onLeave: () => void }) {
   const [goals, setGoals] = useState<GoalSummary[]>()
   const [error, setError] = useState('')
@@ -49,6 +49,9 @@ export function GoalsLayout({ onLeave }: { onLeave: () => void }) {
     <div className="page">
       <header className="mb-5 flex gap-4 border-b border-line">
         <nav ref={tabs} className="tabs" aria-label="Metas">
+          <NavLink className="tab" to="/metas" end>
+            Ano
+          </NavLink>
           {goals.map((goal) => (
             <NavLink key={goal.id} className="tab" to={`/metas/${goal.id}`}>
               {goal.name}
@@ -65,24 +68,6 @@ export function GoalsLayout({ onLeave }: { onLeave: () => void }) {
       <main className="flex flex-1 flex-col">
         <Outlet context={{ goals, reloadGoals } satisfies GoalsContext} />
       </main>
-    </div>
-  )
-}
-
-/** Abre a primeira meta ou convida a criar uma. */
-export function GoalsHome() {
-  const { goals } = useOutletContext<GoalsContext>()
-  if (goals.length > 0) return <Navigate to={`/metas/${goals[0].id}`} replace />
-
-  return (
-    <div className="flex flex-1 flex-col justify-center">
-      <h1 className="title mb-2">Crie sua primeira meta</h1>
-      <p className="mb-6 text-muted">
-        Diga de onde você sai, aonde quer chegar e até quando. A cada registro, você vê se o ritmo é suficiente.
-      </p>
-      <Link className="button text-center" to="/metas/nova">
-        Criar meta
-      </Link>
     </div>
   )
 }

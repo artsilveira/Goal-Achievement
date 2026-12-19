@@ -1,0 +1,110 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Outlet, Route, Routes } from 'react-router'
+import { expect, test } from 'vitest'
+import { benchPress, testGoal } from '../testGoals.ts'
+import type { GoalSummary } from '../types.ts'
+import { YearPage } from './YearPage.tsx'
+
+function openYear(...goals: GoalSummary[]) {
+  render(
+    <MemoryRouter initialEntries={['/metas']}>
+      <Routes>
+        <Route path="/metas" element={<Outlet context={{ goals }} />}>
+          <Route index element={<YearPage />} />
+          <Route path=":goalId" element={<p>Meta aberta</p>} />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+  )
+  return userEvent.setup()
+}
+
+const english = testGoal(
+  [
+    { name: 'Gramática', unit: null, targetValue: 80, startValue: 60, pace: { current: 64 } },
+    { name: 'Vocabulário', unit: null, targetValue: 80, startValue: 50, pace: { current: 64, situation: 'ON_PACE' } },
+    { name: 'Listening', unit: null, targetValue: 80, startValue: 55, pace: { current: 68, situation: 'AHEAD' } },
+  ],
+  { id: 2, name: 'Inglês' },
+)
+
+test('cada medida é uma coluna, e tocar nela abre a meta', async () => {
+  const user = openYear(benchPress().goal, english)
+  expect(screen.getAllByRole('link')).toHaveLength(2)
+  expect(screen.getAllByTestId('column')).toHaveLength(4)
+
+  await user.click(screen.getByRole('link', { name: 'Supino: 33 kg, atrás do ritmo.' }))
+
+  expect(screen.getByText('Meta aberta')).toBeTruthy()
+})
+
+test('o título é a frase de destaque', () => {
+  openYear(benchPress().goal, english)
+
+  expect(screen.getByRole('heading', { name: 'Gramática ainda está em março' })).toBeTruthy()
+  expect(screen.getByText('São 13 semanas atrás do ritmo.')).toBeTruthy()
+})
+
+test.each([
+  ['ON_PACE', 'bg-good'],
+  ['AHEAD', 'bg-good'],
+  ['REACHED', 'bg-good'],
+  ['BEHIND', 'bg-late'],
+  ['ENDED', 'bg-late'],
+] as const)('a cor acompanha a situação: %s', (situation, color) => {
+  openYear(benchPress({ pace: { situation } }, { situation }).goal)
+
+  expect(screen.getByTestId('fill').className).toContain(color)
+})
+
+test('o rótulo mostra o alvo, quantas medidas há ou até que ano a meta vai', () => {
+  openYear(
+    benchPress().goal,
+    english,
+    testGoal([{ targetValue: 80 }, { targetValue: 5 }], { id: 3 }),
+    benchPress({}, { id: 4, deadline: '2028-06-30' }).goal,
+  )
+  const [bench, languages, different, long] = screen.getAllByRole('link')
+
+  expect(within(bench).getByText('40 kg')).toBeTruthy()
+  expect(within(bench).getByText('33 kg')).toBeTruthy()
+  expect(within(languages).getByText('80')).toBeTruthy()
+  expect(within(different).getByText('2 medidas')).toBeTruthy()
+  expect(within(long).getByText('até 2028')).toBeTruthy()
+})
+
+test('meta que começa neste ano aparece vazia, com a data', () => {
+  openYear(
+    benchPress(
+      { pace: { current: 30, situation: 'NOT_STARTED' } },
+      { startDate: '2027-09-01', situation: 'NOT_STARTED' },
+    ).goal,
+  )
+
+  expect(screen.getByText('começa 1º set')).toBeTruthy()
+  expect(screen.queryByTestId('fill')).toBeNull()
+})
+
+test('metas de outros anos não têm coluna', () => {
+  const lastYear = benchPress(
+    { pace: { situation: 'ENDED' } },
+    { startDate: '2026-01-01', deadline: '2026-12-31', situation: 'ENDED' },
+  ).goal
+  const nextYear = benchPress(
+    { pace: { situation: 'NOT_STARTED' } },
+    { startDate: '2028-01-01', deadline: '2028-12-31', situation: 'NOT_STARTED' },
+  ).goal
+  openYear(lastYear, nextYear)
+
+  expect(screen.queryByTestId('column')).toBeNull()
+  expect(screen.queryByText('hoje')).toBeNull()
+  expect(screen.getByRole('heading', { name: 'Nenhuma meta em andamento.' })).toBeTruthy()
+})
+
+test('sem metas, convida a criar a primeira', () => {
+  openYear()
+
+  expect(screen.getByRole('heading', { name: 'Crie sua primeira meta' })).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Criar meta' }).getAttribute('href')).toBe('/metas/nova')
+})
