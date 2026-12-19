@@ -150,10 +150,15 @@ class GoalService {
         return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
     }
 
+    /** Não diz se a meta não existe ou é de outra pessoa. Repetir também dá certo. */
+    @Transactional
+    void delete(String email, long goalId) {
+        goals.deleteByIdAndUserEmail(goalId, email);
+    }
+
     @Transactional
     EntryResult register(String email, long measureId, LocalDate date, EntryRequest request) {
-        long goalId = goals.findIdByMeasureIdAndUserEmail(measureId, email)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Medida não encontrada."));
+        long goalId = findGoalIdOfMeasure(email, measureId);
         Goal goal = goals.findByIdAndUserEmail(goalId, email).orElseThrow();
         if (date.isAfter(today())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A data não pode ser no futuro.");
@@ -165,6 +170,19 @@ class GoalService {
         Change change = date.equals(today()) ? changeToday(goal, measureId, request.value()) : null;
         entries.saveForDay(measureId, date, request.value(), request.note());
         return new EntryResult(find(email, goalId), change);
+    }
+
+    /** Apagar de novo não é erro: a resposta da primeira vez pode ter se perdido no caminho. */
+    @Transactional
+    GoalView deleteEntry(String email, long measureId, LocalDate date) {
+        long goalId = findGoalIdOfMeasure(email, measureId);
+        entries.deleteForDay(measureId, date);
+        return find(email, goalId);
+    }
+
+    private long findGoalIdOfMeasure(String email, long measureId) {
+        return goals.findIdByMeasureIdAndUserEmail(measureId, email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Medida não encontrada."));
     }
 
     @Transactional

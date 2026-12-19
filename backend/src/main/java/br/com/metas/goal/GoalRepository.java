@@ -10,6 +10,8 @@ import org.springframework.data.jpa.repository.Query;
 /** Toda busca recebe o email do dono, para ninguém alcançar a meta de outra pessoa. */
 interface GoalRepository extends JpaRepository<Goal, Long> {
 
+    void deleteByIdAndUserEmail(Long id, String email);
+
     @EntityGraph(attributePaths = "measures")
     Optional<Goal> findByIdAndUserEmail(Long id, String email);
 

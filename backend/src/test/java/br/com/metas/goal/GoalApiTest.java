@@ -40,6 +40,10 @@ class GoalApiTest extends GoalApiTestBase {
         String measure = measure("Carga", 30, 40);
         return Stream.of(
                 Arguments.of(goal(" ", "2027-01-01", "2027-12-31", measure), "Dê um nome para a meta."),
+                Arguments.of(goal("\\u200B", "2027-01-01", "2027-12-31", measure), "Dê um nome para a meta."),
+                Arguments.of(goal("Supino", "2027-01-01", "2027-12-31", measure("\\u200B", 30, 40)),
+                        "Dê um nome para a medida."),
+                Arguments.of(stepGoal("Dev", "2027-01-01", "2027-12-31", "\\u200B"), "Dê um nome para cada etapa."),
                 Arguments.of(goal("a".repeat(41), "2027-01-01", "2027-12-31", measure),
                         "O nome da meta pode ter até 40 caracteres."),
                 Arguments.of(goal("Supino", "2027-01-01", "2027-12-31"), "Escolha medidas ou etapas para a meta."),

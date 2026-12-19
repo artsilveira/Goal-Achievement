@@ -6,8 +6,8 @@ import br.com.metas.pace.StepsPace;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Digits;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -20,13 +20,17 @@ final class GoalDtos {
     /** Pega ano digitado pela metade, como 0027 no lugar de 2027. */
     private static final int MAX_YEARS = 50;
 
+    /** Pede uma letra, número, pontuação ou símbolo. Um texto colado pode ter só caracteres invisíveis. */
+    private static final String VISIBLE = "(?s).*[\\p{L}\\p{N}\\p{P}\\p{S}].*";
+
     static final String TOO_SHORT = "O prazo precisa ser pelo menos 28 dias depois do início.";
     static final String TOO_LONG = "Confira as datas: a meta passaria de 50 anos.";
 
     private GoalDtos() {}
 
     record NewGoal(
-            @NotBlank(message = "Dê um nome para a meta.")
+            @NotNull(message = "Dê um nome para a meta.")
+            @Pattern(regexp = VISIBLE, message = "Dê um nome para a meta.")
             @Size(max = 40, message = "O nome da meta pode ter até 40 caracteres.")
             String name,
 
@@ -40,7 +44,8 @@ final class GoalDtos {
             List<@NotNull(message = "Confira as medidas.") @Valid NewMeasure> measures,
 
             @Size(max = 50, message = "A meta pode ter até 50 etapas.")
-            List<@NotBlank(message = "Dê um nome para cada etapa.")
+            List<@NotNull(message = "Dê um nome para cada etapa.")
+                    @Pattern(regexp = VISIBLE, message = "Dê um nome para cada etapa.")
                     @Size(max = 40, message = "O nome da etapa pode ter até 40 caracteres.") String> steps) {
 
         NewGoal {
@@ -66,7 +71,8 @@ final class GoalDtos {
     }
 
     record NewMeasure(
-            @NotBlank(message = "Dê um nome para a medida.")
+            @NotNull(message = "Dê um nome para a medida.")
+            @Pattern(regexp = VISIBLE, message = "Dê um nome para a medida.")
             @Size(max = 40, message = "O nome da medida pode ter até 40 caracteres.")
             String name,
 
@@ -97,7 +103,8 @@ final class GoalDtos {
      * não vier é apagado. As regras do prazo dependem do início, que não muda, e ficam no GoalService.
      */
     record EditedGoal(
-            @NotBlank(message = "Dê um nome para a meta.")
+            @NotNull(message = "Dê um nome para a meta.")
+            @Pattern(regexp = VISIBLE, message = "Dê um nome para a meta.")
             @Size(max = 40, message = "O nome da meta pode ter até 40 caracteres.")
             String name,
 
@@ -125,7 +132,8 @@ final class GoalDtos {
     record EditedMeasure(
             Long id,
 
-            @NotBlank(message = "Dê um nome para a medida.")
+            @NotNull(message = "Dê um nome para a medida.")
+            @Pattern(regexp = VISIBLE, message = "Dê um nome para a medida.")
             @Size(max = 40, message = "O nome da medida pode ter até 40 caracteres.")
             String name,
 
@@ -154,7 +162,8 @@ final class GoalDtos {
     record EditedStep(
             Long id,
 
-            @NotBlank(message = "Dê um nome para cada etapa.")
+            @NotNull(message = "Dê um nome para cada etapa.")
+            @Pattern(regexp = VISIBLE, message = "Dê um nome para cada etapa.")
             @Size(max = 40, message = "O nome da etapa pode ter até 40 caracteres.")
             String name) {
 

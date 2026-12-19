@@ -52,11 +52,22 @@ class GoalController {
         return goals.edit(principal.getName(), goalId, edited);
     }
 
+    @DeleteMapping("/goals/{goalId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void delete(@PathVariable long goalId, Principal principal) {
+        goals.delete(principal.getName(), goalId);
+    }
+
     /** Repetir o mesmo envio não duplica nada: a data no endereço identifica o registro. */
     @PutMapping("/measures/{measureId}/entries/{date}")
     EntryResult register(@PathVariable long measureId, @PathVariable LocalDate date,
             @Valid @RequestBody EntryRequest request, Principal principal) {
         return goals.register(principal.getName(), measureId, date, request);
+    }
+
+    @DeleteMapping("/measures/{measureId}/entries/{date}")
+    GoalView deleteEntry(@PathVariable long measureId, @PathVariable LocalDate date, Principal principal) {
+        return goals.deleteEntry(principal.getName(), measureId, date);
     }
 
     /** A conclusão existe ou não, então repetir o PUT ou o DELETE não muda nada. A data é sempre a de hoje. */
