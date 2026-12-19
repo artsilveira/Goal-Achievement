@@ -38,6 +38,12 @@ function openApp(goals: GoalSummary[]) {
   return userEvent.setup()
 }
 
+async function comeBackToApp() {
+  // Com a máquina ocupada, a lista pode aparecer antes de o React ligar o ouvinte do evento.
+  await act(async () => {})
+  await act(async () => fireEvent(document, new Event('visibilitychange')))
+}
+
 const withValue = (current: number) => benchPress({ pace: { current } }).goal
 
 test('depois de registrar, a coluna do ano já está atualizada, sem buscar a lista de novo', async () => {
@@ -77,7 +83,7 @@ test('na virada do ano, voltar ao app mostra o ano novo', async () => {
   vi.useFakeTimers({ now: new Date('2028-01-01T12:00:00Z'), toFake: ['Date'] })
   requestMock.mockResolvedValueOnce(goalsOn('2028-01-01'))
 
-  await act(async () => fireEvent(document, new Event('visibilitychange')))
+  await comeBackToApp()
 
   expect(screen.getAllByTestId('column')).toHaveLength(1)
   expect(screen.queryByText('até 2028')).toBeNull()
@@ -91,7 +97,7 @@ test('se só a primeira meta já é de hoje, voltar ao app ainda atualiza as out
   await screen.findAllByTestId('column')
   requestMock.mockResolvedValueOnce([])
 
-  await act(async () => fireEvent(document, new Event('visibilitychange')))
+  await comeBackToApp()
 
   expect(requestMock).toHaveBeenCalledTimes(2)
 })
@@ -101,7 +107,7 @@ test('se a lista não atualiza na virada do dia, avisa e deixa tentar de novo', 
   await screen.findByRole('link', { name: /33 kg/ })
   vi.useFakeTimers({ now: new Date('2027-06-16T12:00:00Z'), toFake: ['Date'] })
   requestMock.mockRejectedValueOnce(new ApiError(0, 'Sem conexão. Confira a internet e tente de novo.'))
-  await act(async () => fireEvent(document, new Event('visibilitychange')))
+  await comeBackToApp()
   expect(screen.getByRole('alert').textContent).toContain('Sem conexão.')
   expect(screen.getByRole('link', { name: /33 kg/ })).toBeTruthy()
 
