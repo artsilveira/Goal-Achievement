@@ -46,7 +46,11 @@ function YearAxis({ today }: { today: string }) {
 
 function GoalColumns({ goal }: { goal: GoalSummary }) {
   return (
-    <Link className="block text-center text-xs text-muted -outline-offset-2" to={`/metas/${goal.id}`} aria-label={describeGoal(goal)}>
+    <Link
+      className="block text-center text-xs text-muted -outline-offset-2"
+      to={`/metas/${goal.id}`}
+      aria-label={describeGoal(goal)}
+    >
       <span className="block h-6 truncate">{topLabel(goal)}</span>
       <span className="year-height flex gap-1">
         {goal.measures.map((measure) => (
