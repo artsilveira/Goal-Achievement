@@ -2,6 +2,9 @@ package br.com.metas.goal;
 
 import br.com.metas.goal.GoalDtos.Change;
 import br.com.metas.goal.GoalDtos.ChangeKind;
+import br.com.metas.goal.GoalDtos.EditedGoal;
+import br.com.metas.goal.GoalDtos.EditedMeasure;
+import br.com.metas.goal.GoalDtos.EditedStep;
 import br.com.metas.goal.GoalDtos.EntryRequest;
 import br.com.metas.goal.GoalDtos.EntryResult;
 import br.com.metas.goal.GoalDtos.EntryView;
@@ -25,7 +28,10 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -83,6 +89,65 @@ class GoalService {
         return goals.findByIdAndUserEmail(goalId, email)
                 .map(goal -> toView(goal, entries.findByMeasureGoalInOrderByEntryDate(List.of(goal))))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Meta não encontrada."));
+    }
+
+    @Transactional
+    GoalView edit(String email, long goalId, EditedGoal edited) {
+        Goal goal = goals.findByIdAndUserEmail(goalId, email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Meta não encontrada."));
+        if (goal.getSteps().isEmpty() != edited.steps().isEmpty()) {
+            throw badRequest("O tipo da meta não pode mudar.");
+        }
+        checkNewDeadline(goal, edited.deadline());
+        Map<Long, Measure> measuresById = goal.getMeasures().stream()
+                .collect(Collectors.toMap(Measure::getId, Function.identity()));
+        Map<Long, Step> stepsById = goal.getSteps().stream()
+                .collect(Collectors.toMap(Step::getId, Function.identity()));
+        checkIds(edited.measures().stream().map(EditedMeasure::id), measuresById.keySet());
+        checkIds(edited.steps().stream().map(EditedStep::id), stepsById.keySet());
+
+        goal.edit(edited.name(), edited.deadline());
+        goal.replaceMeasures(edited.measures().stream().map(item -> {
+            Measure measure = item.id() == null ? new Measure(goal) : measuresById.get(item.id());
+            measure.edit(item.name(), item.unit(), item.startValue(), item.targetValue());
+            return measure;
+        }).toList());
+        goal.replaceSteps(edited.steps().stream().map(item -> {
+            Step step = item.id() == null ? new Step(goal) : stepsById.get(item.id());
+            step.rename(item.name());
+            return step;
+        }).toList());
+        // Grava já, para os itens novos terem id na resposta.
+        goals.flush();
+        return find(email, goalId);
+    }
+
+    /** O prazo atual pode continuar como está, para dar para renomear uma meta encerrada. */
+    private void checkNewDeadline(Goal goal, LocalDate deadline) {
+        if (deadline.equals(goal.getDeadline())) {
+            return;
+        }
+        if (deadline.isBefore(today())) {
+            throw badRequest("O novo prazo não pode já ter passado.");
+        }
+        if (GoalDtos.isTooShort(goal.getStartDate(), deadline)) {
+            throw badRequest(GoalDtos.TOO_SHORT);
+        }
+        if (GoalDtos.isTooLong(goal.getStartDate(), deadline)) {
+            throw badRequest(GoalDtos.TOO_LONG);
+        }
+    }
+
+    /** Um id que não é desta meta foi apagado em outra tela ou nem é da pessoa. */
+    private static void checkIds(Stream<Long> sentIds, Set<Long> knownIds) {
+        List<Long> existing = sentIds.filter(Objects::nonNull).toList();
+        if (!knownIds.containsAll(existing) || Set.copyOf(existing).size() < existing.size()) {
+            throw badRequest("Esta meta mudou em outra tela. Abra de novo para editar.");
+        }
+    }
+
+    private static ResponseStatusException badRequest(String message) {
+        return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
     }
 
     @Transactional

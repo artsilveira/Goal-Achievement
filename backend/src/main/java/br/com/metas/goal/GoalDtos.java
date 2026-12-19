@@ -20,6 +20,9 @@ final class GoalDtos {
     /** Pega ano digitado pela metade, como 0027 no lugar de 2027. */
     private static final int MAX_YEARS = 50;
 
+    static final String TOO_SHORT = "O prazo precisa ser pelo menos 28 dias depois do início.";
+    static final String TOO_LONG = "Confira as datas: a meta passaria de 50 anos.";
+
     private GoalDtos() {}
 
     record NewGoal(
@@ -51,14 +54,14 @@ final class GoalDtos {
             return measures.isEmpty() != steps.isEmpty();
         }
 
-        @AssertTrue(message = "O prazo precisa ser pelo menos 28 dias depois do início.")
+        @AssertTrue(message = TOO_SHORT)
         public boolean isLongEnough() {
-            return startDate == null || deadline == null || !deadline.isBefore(startDate.plusDays(MIN_DAYS));
+            return startDate == null || deadline == null || !isTooShort(startDate, deadline);
         }
 
-        @AssertTrue(message = "Confira as datas: a meta passaria de 50 anos.")
+        @AssertTrue(message = TOO_LONG)
         public boolean isWithinMaxDuration() {
-            return startDate == null || deadline == null || !deadline.isAfter(startDate.plusYears(MAX_YEARS));
+            return startDate == null || deadline == null || !isTooLong(startDate, deadline);
         }
     }
 
@@ -86,6 +89,77 @@ final class GoalDtos {
         @AssertTrue(message = "O alvo precisa ser diferente da partida.")
         public boolean isTargetDifferentFromStart() {
             return startValue == null || targetValue == null || startValue.compareTo(targetValue) != 0;
+        }
+    }
+
+    /**
+     * A meta inteira como deve ficar. Item com id já existe e mantém o histórico, sem id é novo, e o que
+     * não vier é apagado. As regras do prazo dependem do início, que não muda, e ficam no GoalService.
+     */
+    record EditedGoal(
+            @NotBlank(message = "Dê um nome para a meta.")
+            @Size(max = 40, message = "O nome da meta pode ter até 40 caracteres.")
+            String name,
+
+            @NotNull(message = "Escolha o prazo.")
+            LocalDate deadline,
+
+            @Size(max = 5, message = "A meta precisa ter de 1 a 5 medidas.")
+            List<@NotNull(message = "Confira as medidas.") @Valid EditedMeasure> measures,
+
+            @Size(max = 50, message = "A meta pode ter até 50 etapas.")
+            List<@NotNull(message = "Confira as etapas.") @Valid EditedStep> steps) {
+
+        EditedGoal {
+            name = strip(name);
+            measures = measures == null ? List.of() : measures;
+            steps = steps == null ? List.of() : steps;
+        }
+
+        @AssertTrue(message = "Escolha medidas ou etapas para a meta.")
+        public boolean isEitherMeasuresOrSteps() {
+            return measures.isEmpty() != steps.isEmpty();
+        }
+    }
+
+    record EditedMeasure(
+            Long id,
+
+            @NotBlank(message = "Dê um nome para a medida.")
+            @Size(max = 40, message = "O nome da medida pode ter até 40 caracteres.")
+            String name,
+
+            @Size(max = 12, message = "A unidade pode ter até 12 caracteres.")
+            String unit,
+
+            @NotNull(message = "Digite o valor de partida.")
+            @Digits(integer = 10, fraction = 2, message = "Use valores com até 2 casas decimais.")
+            BigDecimal startValue,
+
+            @NotNull(message = "Digite o alvo.")
+            @Digits(integer = 10, fraction = 2, message = "Use valores com até 2 casas decimais.")
+            BigDecimal targetValue) {
+
+        EditedMeasure {
+            name = strip(name);
+            unit = blankToNull(unit);
+        }
+
+        @AssertTrue(message = "O alvo precisa ser diferente da partida.")
+        public boolean isTargetDifferentFromStart() {
+            return startValue == null || targetValue == null || startValue.compareTo(targetValue) != 0;
+        }
+    }
+
+    record EditedStep(
+            Long id,
+
+            @NotBlank(message = "Dê um nome para cada etapa.")
+            @Size(max = 40, message = "O nome da etapa pode ter até 40 caracteres.")
+            String name) {
+
+        EditedStep {
+            name = strip(name);
         }
     }
 
@@ -128,6 +202,14 @@ final class GoalDtos {
 
     /** A mudança é null quando o registro é de um dia passado. */
     record EntryResult(GoalView goal, Change change) {}
+
+    static boolean isTooShort(LocalDate startDate, LocalDate deadline) {
+        return deadline.isBefore(startDate.plusDays(MIN_DAYS));
+    }
+
+    static boolean isTooLong(LocalDate startDate, LocalDate deadline) {
+        return deadline.isAfter(startDate.plusYears(MAX_YEARS));
+    }
 
     private static String strip(String text) {
         return text == null ? null : text.strip();

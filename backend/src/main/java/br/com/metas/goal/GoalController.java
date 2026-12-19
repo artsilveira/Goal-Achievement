@@ -1,5 +1,6 @@
 package br.com.metas.goal;
 
+import br.com.metas.goal.GoalDtos.EditedGoal;
 import br.com.metas.goal.GoalDtos.EntryRequest;
 import br.com.metas.goal.GoalDtos.EntryResult;
 import br.com.metas.goal.GoalDtos.GoalSummary;
@@ -44,6 +45,11 @@ class GoalController {
     @GetMapping("/goals/{goalId}")
     GoalView find(@PathVariable long goalId, Principal principal) {
         return goals.find(principal.getName(), goalId);
+    }
+
+    @PutMapping("/goals/{goalId}")
+    GoalView edit(@PathVariable long goalId, @Valid @RequestBody EditedGoal edited, Principal principal) {
+        return goals.edit(principal.getName(), goalId, edited);
     }
 
     /** Repetir o mesmo envio não duplica nada: a data no endereço identifica o registro. */

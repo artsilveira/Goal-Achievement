@@ -32,6 +32,11 @@ class Measure {
 
     protected Measure() {}
 
+    /** Medida nova em uma meta que já existe; o resto vem de edit e moveTo. */
+    Measure(Goal goal) {
+        this.goal = goal;
+    }
+
     Measure(Goal goal, int position, String name, String unit, BigDecimal startValue, BigDecimal targetValue) {
         this.goal = goal;
         this.position = position;
@@ -39,6 +44,17 @@ class Measure {
         this.unit = unit;
         this.startValue = startValue;
         this.targetValue = targetValue;
+    }
+
+    void edit(String name, String unit, BigDecimal startValue, BigDecimal targetValue) {
+        this.name = name;
+        this.unit = unit;
+        this.startValue = startValue;
+        this.targetValue = targetValue;
+    }
+
+    void moveTo(int position) {
+        this.position = position;
     }
 
     MeasurePlan toPlan() {

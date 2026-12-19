@@ -27,10 +27,23 @@ class Step {
 
     protected Step() {}
 
+    /** Etapa nova em uma meta que já existe; o resto vem de rename e moveTo. */
+    Step(Goal goal) {
+        this.goal = goal;
+    }
+
     Step(Goal goal, int position, String name) {
         this.goal = goal;
         this.position = position;
         this.name = name;
+    }
+
+    void rename(String name) {
+        this.name = name;
+    }
+
+    void moveTo(int position) {
+        this.position = position;
     }
 
     /** Um envio repetido depois da meia-noite não pode trocar a data da primeira conclusão. */

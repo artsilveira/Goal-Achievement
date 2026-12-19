@@ -33,7 +33,7 @@ class Goal {
 
     private LocalDate deadline;
 
-    @OneToMany(mappedBy = "goal", cascade = CascadeType.ALL)
+    @OneToMany(mappedBy = "goal", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position")
     private List<Measure> measures = new ArrayList<>();
 
@@ -41,7 +41,7 @@ class Goal {
      * Vazia em metas de número. Vem em uma consulta para até 50 metas (BatchSize), e não junto com as
      * medidas, porque o Hibernate não busca duas listas na mesma consulta.
      */
-    @OneToMany(mappedBy = "goal", cascade = CascadeType.ALL)
+    @OneToMany(mappedBy = "goal", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position")
     @BatchSize(size = 50)
     private List<Step> steps = new ArrayList<>();
@@ -61,6 +61,25 @@ class Goal {
 
     void addStep(String name) {
         steps.add(new Step(this, steps.size(), name));
+    }
+
+    void edit(String name, LocalDate deadline) {
+        this.name = name;
+        this.deadline = deadline;
+    }
+
+    /** Vale a ordem recebida. A medida que ficar de fora é apagada com os seus registros. */
+    void replaceMeasures(List<Measure> edited) {
+        IntStream.range(0, edited.size()).forEach(i -> edited.get(i).moveTo(i));
+        measures.clear();
+        measures.addAll(edited);
+    }
+
+    /** Vale a ordem recebida. A etapa que ficar de fora é apagada. */
+    void replaceSteps(List<Step> edited) {
+        IntStream.range(0, edited.size()).forEach(i -> edited.get(i).moveTo(i));
+        steps.clear();
+        steps.addAll(edited);
     }
 
     boolean hasSameContent(Goal other) {
