@@ -217,11 +217,12 @@ const SITUATION_TEXT: Record<Situation, string> = {
 /** Diz com palavras o que a coluna mostra com altura e cor, para quem usa leitor de tela. */
 export function describeGoal(goal: GoalSummary): string {
   if (goal.situation === 'NOT_STARTED') return `${goal.name}: começa em ${formatDay(goal.startDate, goal.today)}.`
-  const columns = columnsOf(goal).map(({ name, value, pace }, _, { length }) => {
-    const prefix = length > 1 ? `${name} ` : ''
+  const columns = columnsOf(goal)
+  const descriptions = columns.map(({ name, value, pace }) => {
+    const prefix = columns.length > 1 ? `${name} ` : ''
     return `${prefix}${value}, ${SITUATION_TEXT[pace.situation]}`
   })
-  return `${goal.name}: ${columns.join('; ')}.`
+  return `${goal.name}: ${descriptions.join('; ')}.`
 }
 
 /** No mês atual, "ainda está em junho" não diria nada; aí vale o dia. */
