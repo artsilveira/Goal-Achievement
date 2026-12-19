@@ -99,7 +99,7 @@ function StepsBar({ goal }: { goal: Goal }) {
       </div>
       {showsToday && (
         <>
-          <span className="absolute top-0 text-xs font-bold" style={todayPosition}>
+          <span className="absolute top-0 text-xs font-bold whitespace-nowrap" style={todayPosition}>
             hoje
           </span>
           <span data-testid="today" className="absolute top-5 bottom-0 w-0.5 bg-ink" style={todayPosition} />
@@ -163,8 +163,9 @@ type StepButtonProps = { action: string; step: Step; busy: boolean; onClick: (st
 
 function StepButton({ action, step, busy, onClick }: StepButtonProps) {
   return (
+    // A margem de rolagem impede que o botão fixo no pé da tela cubra o que recebe foco pelo teclado.
     <button
-      className="link shrink-0 py-2 text-sm"
+      className="link shrink-0 scroll-mb-24 py-2 text-sm"
       aria-label={`${action} ${step.name}`}
       disabled={busy}
       onClick={() => onClick(step)}

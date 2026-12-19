@@ -1,6 +1,6 @@
 # Metas
 
-App para acompanhar metas de número, como carga no supino ou nota em provas de inglês. Você registra o progresso, e o app mostra se o ritmo é suficiente para chegar ao alvo no prazo.
+App para acompanhar metas de número, como carga no supino ou nota em provas de inglês, e metas de etapas, como uma lista de cursos e projetos. Você registra o progresso, e o app mostra se o ritmo é suficiente para chegar ao alvo no prazo.
 
 - `backend/`: API em Java com Spring Boot e PostgreSQL.
 - `frontend/`: telas em React com TypeScript.
