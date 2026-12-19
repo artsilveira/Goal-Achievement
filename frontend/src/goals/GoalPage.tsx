@@ -1,59 +1,31 @@
-import { useEffect, useState } from 'react'
-import { Link, useOutletContext, useParams } from 'react-router'
-import { request } from '../api.ts'
+import { Link, useParams } from 'react-router'
 import { formatValue } from '../format.ts'
 import { dailyMessage, goalHeadline } from '../messages.ts'
 import type { Goal } from '../types.ts'
 import { valueToShow } from './goalColumns.ts'
-import type { GoalsContext } from './GoalsLayout.tsx'
 import { MeasurePanel, TONE_CLASS } from './MeasurePanel.tsx'
 import { CompactPaceChart } from './PaceChart.tsx'
 import { StepsPanel } from './StepsPanel.tsx'
+import { useGoal } from './useGoal.ts'
 import { useReloadOnNewDay } from './useReloadOnNewDay.ts'
 
 export function GoalPage() {
-  const { goalId, measureId } = useParams()
-  const { updateGoal } = useOutletContext<GoalsContext>()
-  const [goal, setGoal] = useState<Goal>()
-  const [error, setError] = useState('')
-  const [attempt, setAttempt] = useState(1)
+  const { measureId } = useParams()
+  const { goal, error, reload, updateIfStillOpen } = useGoal()
 
-  useEffect(() => {
-    // Se a pessoa trocar de aba antes da resposta, a meta antiga não pode aparecer na aba nova.
-    let abandoned = false
-    setError('')
-    request<Goal>(`/api/goals/${goalId}`).then(
-      (loaded) => {
-        if (abandoned) return
-        setGoal(loaded)
-        updateGoal(loaded)
-      },
-      (failure: Error) => !abandoned && setError(failure.message),
-    )
-    return () => {
-      abandoned = true
-    }
-  }, [goalId, attempt])
-
-  useReloadOnNewDay(goal?.today, () => setAttempt(attempt + 1))
-
-  /** Um registro demorado pode terminar depois que a pessoa já abriu outra meta. */
-  function updateIfStillOpen(changed: Goal) {
-    updateGoal(changed)
-    setGoal((open) => (open?.id === changed.id ? changed : open))
-  }
+  useReloadOnNewDay(goal?.today, reload)
 
   if (error) {
     return (
       <div className="flex flex-1 flex-col justify-center gap-4">
         <p role="alert">{error}</p>
-        <button className="button" onClick={() => setAttempt(attempt + 1)}>
+        <button className="button" onClick={reload}>
           Tentar de novo
         </button>
       </div>
     )
   }
-  if (goal?.id !== Number(goalId)) return <div aria-busy="true" />
+  if (!goal) return <div aria-busy="true" />
 
   if (goal.stepsPace) return <StepsPanel key={goal.id} goal={goal} onGoalChange={updateIfStillOpen} />
 

@@ -145,7 +145,7 @@ function StepList({ goal, nextStep, canChange, busy, onComplete, onReopen }: Ste
           <li key={step.id} className="flex items-center justify-between gap-4 border-t border-line py-1">
             <span className="min-w-0 py-2">
               <span className="block">{step.name}</span>
-              <span className="block text-sm text-muted">{completionDay(step, goal.today)}</span>
+              <span className="block text-sm text-muted">{completionDay(step.completedOn!, goal.today)}</span>
             </span>
             <StepButton action="Reabrir" step={step} busy={busy} onClick={onReopen} />
           </li>
@@ -176,6 +176,6 @@ function StepButton({ action, step, busy, onClick }: StepButtonProps) {
   )
 }
 
-function completionDay({ completedOn }: Step, today: string) {
-  return completedOn === today ? 'feita hoje' : `feita em ${formatShortDay(completedOn!, today)}`
+export function completionDay(completedOn: string, today: string) {
+  return completedOn === today ? 'feita hoje' : `feita em ${formatShortDay(completedOn, today)}`
 }

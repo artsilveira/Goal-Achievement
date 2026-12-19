@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router'
 import { currentUser, logout, onSessionExpired } from './api.ts'
 import { AuthPage } from './auth/AuthPage.tsx'
+import { EditGoalPage } from './goals/EditGoalPage.tsx'
 import { GoalPage } from './goals/GoalPage.tsx'
 import { GoalsLayout } from './goals/GoalsLayout.tsx'
 import { NewGoalPage } from './goals/NewGoalPage.tsx'
@@ -76,6 +77,7 @@ export function App() {
           <Route path="nova" element={<NewGoalPage />} />
           <Route path="registrar" element={<RegisterPage />} />
           <Route path=":goalId" element={<GoalPage />} />
+          <Route path=":goalId/editar" element={<EditGoalPage />} />
           <Route path=":goalId/medidas/:measureId" element={<GoalPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/metas" replace />} />

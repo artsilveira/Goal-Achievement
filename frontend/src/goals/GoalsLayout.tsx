@@ -8,6 +8,7 @@ export type GoalsContext = {
   goals: GoalSummary[]
   reloadGoals: () => void
   updateGoal: (changed: Goal) => void
+  removeGoal: (id: number) => void
   /** Para a falha de um envio cuja tela já foi fechada. */
   reportFailure: (message: string) => void
 }
@@ -32,6 +33,10 @@ export function GoalsLayout({ onLeave }: { onLeave: () => void }) {
   /** O registro já devolve a meta recalculada; buscar a lista de novo poderia falhar e deixar o ano desatualizado. */
   function updateGoal(changed: Goal) {
     setGoals((current) => current?.map((goal) => (goal.id === changed.id ? changed : goal)))
+  }
+
+  function removeGoal(id: number) {
+    setGoals((current) => current?.filter((goal) => goal.id !== id))
   }
 
   useEffect(() => {
@@ -100,7 +105,9 @@ export function GoalsLayout({ onLeave }: { onLeave: () => void }) {
       )}
       <main className="flex flex-1 flex-col">
         <Outlet
-          context={{ goals, reloadGoals, updateGoal, reportFailure: setLostFailure } satisfies GoalsContext}
+          context={
+            { goals, reloadGoals, updateGoal, removeGoal, reportFailure: setLostFailure } satisfies GoalsContext
+          }
         />
       </main>
     </div>

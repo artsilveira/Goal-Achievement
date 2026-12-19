@@ -1,3 +1,4 @@
+import { addDays } from './format.ts'
 import type { Goal, Measure, Pace, StepsPace } from './types.ts'
 
 const DAY = 86_400_000
@@ -94,10 +95,6 @@ function testMeasure(goal: Goal, index: number, options: MeasureOptions): Measur
       ...options.pace,
     },
   }
-}
-
-function addDays(date: string, amount: number) {
-  return new Date(Date.parse(date) + amount * DAY).toISOString().slice(0, 10)
 }
 
 function days(from: string, to: string) {

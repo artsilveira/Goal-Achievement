@@ -77,6 +77,14 @@ export type NewGoal = {
   steps: string[]
 }
 
+/** A meta inteira como deve ficar. Item sem id é novo, e o que faltar é apagado. */
+export type EditedGoal = {
+  name: string
+  deadline: string
+  measures: (NewMeasure & { id?: number })[]
+  steps: { id?: number; name: string }[]
+}
+
 export type Change = {
   kind: 'IMPROVED' | 'SAME' | 'WORSE'
   amount: number

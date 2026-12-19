@@ -3,6 +3,8 @@ const calculatedFormat = new Intl.NumberFormat('pt-BR', { maximumFractionDigits:
 const monthFormat = new Intl.DateTimeFormat('pt-BR', { month: 'long', timeZone: 'UTC' })
 const shortMonthFormat = new Intl.DateTimeFormat('pt-BR', { month: 'short', timeZone: 'UTC' })
 
+const DAY = 86_400_000
+
 const PLAIN_NUMBER = /^-?\d{1,10}([.,]\d{1,2})?$/
 const GROUPED_NUMBER = /^-?\d{1,3}(\.\d{3})+,\d{1,2}$/
 
@@ -62,6 +64,10 @@ export function formatMonth(date: string, today: string) {
 /** Em AAAA-MM-DD, no mesmo fuso que a API usa. Nas metas já criadas, vale o "today" que vem dela. */
 export function todayInSaoPaulo() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+}
+
+export function addDays(date: string, amount: number) {
+  return new Date(Date.parse(date) + amount * DAY).toISOString().slice(0, 10)
 }
 
 function dayOfMonth(date: string) {
