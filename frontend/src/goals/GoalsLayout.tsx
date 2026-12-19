@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { request } from '../api.ts'
-import type { GoalSummary } from '../types.ts'
+import type { Goal, GoalSummary } from '../types.ts'
+import { useReloadOnNewDay } from './useReloadOnNewDay.ts'
 
-export type GoalsContext = { goals: GoalSummary[]; reloadGoals: () => void }
+export type GoalsContext = { goals: GoalSummary[]; reloadGoals: () => void; updateGoal: (changed: Goal) => void }
 
 /** Abas do ano e das metas. Fica montado enquanto a pessoa troca de meta. */
 export function GoalsLayout({ onLeave }: { onLeave: () => void }) {
@@ -21,9 +22,18 @@ export function GoalsLayout({ onLeave }: { onLeave: () => void }) {
     }
   }
 
+  /** O registro já devolve a meta recalculada; buscar a lista de novo poderia falhar e deixar o ano desatualizado. */
+  function updateGoal(changed: Goal) {
+    setGoals((current) => current?.map((goal) => (goal.id === changed.id ? changed : goal)))
+  }
+
   useEffect(() => {
     void reloadGoals()
   }, [])
+
+  // updateGoal pode trazer uma meta já no dia novo; enquanto houver outra no dia antigo, a lista está velha.
+  const oldestDay = goals?.map((goal) => goal.today).sort()[0]
+  useReloadOnNewDay(oldestDay, reloadGoals)
 
   // Com muitas metas, a aba aberta pode estar fora da tela.
   useEffect(() => {
@@ -66,7 +76,7 @@ export function GoalsLayout({ onLeave }: { onLeave: () => void }) {
         </button>
       </header>
       <main className="flex flex-1 flex-col">
-        <Outlet context={{ goals, reloadGoals } satisfies GoalsContext} />
+        <Outlet context={{ goals, reloadGoals, updateGoal } satisfies GoalsContext} />
       </main>
     </div>
   )

@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
-import { Link, MemoryRouter, Route, Routes } from 'react-router'
+import { Link, MemoryRouter, Outlet, Route, Routes } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
 import { ApiError, request } from '../api.ts'
 import { benchPress, testGoal } from '../testGoals.ts'
@@ -11,6 +11,7 @@ import { GoalPage } from './GoalPage.tsx'
 vi.mock('../api.ts', async (original) => ({ ...(await original()), request: vi.fn() }))
 
 const requestMock = vi.mocked(request)
+const updateGoal = vi.fn()
 
 afterEach(() => {
   vi.resetAllMocks()
@@ -23,8 +24,10 @@ function openGoal(goal: Goal, tabs?: ReactNode) {
     <MemoryRouter initialEntries={['/metas/1']}>
       {tabs}
       <Routes>
-        <Route path="/metas/:goalId" element={<GoalPage />} />
-        <Route path="/metas/:goalId/medidas/:measureId" element={<GoalPage />} />
+        <Route element={<Outlet context={{ updateGoal }} />}>
+          <Route path="/metas/:goalId" element={<GoalPage />} />
+          <Route path="/metas/:goalId/medidas/:measureId" element={<GoalPage />} />
+        </Route>
       </Routes>
     </MemoryRouter>,
   )
@@ -80,6 +83,7 @@ test('um registro que demora não troca a meta que está aberta', async () => {
   await act(async () => finishSaving({ goal: afterEntry, change: null }))
 
   expect(screen.getByText('Peso corporal')).toBeTruthy()
+  expect(updateGoal).toHaveBeenLastCalledWith(afterEntry)
 })
 
 /** O relógio vai para 17 de junho; a meta foi aberta no dia 15. */

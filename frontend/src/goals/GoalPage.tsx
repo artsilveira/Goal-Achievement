@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useOutletContext, useParams } from 'react-router'
 import { request } from '../api.ts'
-import { formatValue, todayInSaoPaulo } from '../format.ts'
+import { formatValue } from '../format.ts'
 import { dailyMessage, goalHeadline, valueToShow } from '../messages.ts'
 import type { Goal } from '../types.ts'
+import type { GoalsContext } from './GoalsLayout.tsx'
 import { MeasurePanel, TONE_CLASS } from './MeasurePanel.tsx'
 import { CompactPaceChart } from './PaceChart.tsx'
+import { useReloadOnNewDay } from './useReloadOnNewDay.ts'
 
 export function GoalPage() {
   const { goalId, measureId } = useParams()
+  const { updateGoal } = useOutletContext<GoalsContext>()
   const [goal, setGoal] = useState<Goal>()
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(1)
@@ -18,7 +21,11 @@ export function GoalPage() {
     let abandoned = false
     setError('')
     request<Goal>(`/api/goals/${goalId}`).then(
-      (loaded) => !abandoned && setGoal(loaded),
+      (loaded) => {
+        if (abandoned) return
+        setGoal(loaded)
+        updateGoal(loaded)
+      },
       (failure: Error) => !abandoned && setError(failure.message),
     )
     return () => {
@@ -26,19 +33,11 @@ export function GoalPage() {
     }
   }, [goalId, attempt])
 
-  const loadedOn = goal?.today
-  useEffect(() => {
-    // O celular mantém a tela aberta de um dia para o outro, e o registro iria para o dia antigo.
-    function reloadOnNewDay() {
-      const isVisible = document.visibilityState === 'visible'
-      if (isVisible && loadedOn && loadedOn !== todayInSaoPaulo()) setAttempt((previous) => previous + 1)
-    }
-    document.addEventListener('visibilitychange', reloadOnNewDay)
-    return () => document.removeEventListener('visibilitychange', reloadOnNewDay)
-  }, [loadedOn])
+  useReloadOnNewDay(goal?.today, () => setAttempt(attempt + 1))
 
   /** Um registro demorado pode terminar depois que a pessoa já abriu outra meta. */
   function updateIfStillOpen(changed: Goal) {
+    updateGoal(changed)
     setGoal((open) => (open?.id === changed.id ? changed : open))
   }
 
