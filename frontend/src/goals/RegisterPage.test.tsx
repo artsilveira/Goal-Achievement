@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { expect, test } from 'vitest'
-import { benchPress, testGoal } from '../testGoals.ts'
+import { benchPress, stepGoal, testGoal } from '../testGoals.ts'
 import type { GoalSummary } from '../types.ts'
 import { RegisterPage } from './RegisterPage.tsx'
 
@@ -25,6 +25,7 @@ function openRegister(...goals: GoalSummary[]) {
         <Route path="/metas" element={<Outlet context={{ goals }} />}>
           <Route index element={<p>Tela Ano</p>} />
           <Route path="registrar" element={<RegisterPage />} />
+          <Route path=":goalId" element={<Destination />} />
           <Route path=":goalId/medidas/:measureId" element={<Destination />} />
         </Route>
       </Routes>
@@ -58,6 +59,29 @@ test('escolher abre o registro da medida, e voltar leva ao ano', async () => {
 
   await user.click(screen.getByRole('button', { name: 'Voltar' }))
   expect(screen.getByText('Tela Ano')).toBeTruthy()
+})
+
+const linkNames = () => screen.getAllByRole('link').map((link) => link.textContent)
+
+test('meta de etapas abre a própria tela, e voltar leva ao ano', async () => {
+  const user = openRegister(benchPress().goal, english, stepGoal(6))
+  expect(linkNames()).toEqual(['Supino', 'Gramática', 'Vocabulário', 'Dev', 'Cancelar'])
+
+  await user.click(screen.getByRole('link', { name: 'Dev' }))
+  expect(screen.getByText('/metas/3 null')).toBeTruthy()
+
+  await user.click(screen.getByRole('button', { name: 'Voltar' }))
+  expect(screen.getByText('Tela Ano')).toBeTruthy()
+})
+
+test.each([
+  ['com tudo concluído, some', ['Supino', 'Cancelar'], stepGoal(12, { situation: 'REACHED' })],
+  ['antes de começar, some', ['Supino', 'Cancelar'], stepGoal(0, { situation: 'NOT_STARTED' })],
+  ['encerrada com etapas em aberto, continua', ['Supino', 'Dev', 'Cancelar'], stepGoal(9, { situation: 'ENDED' })],
+])('meta de etapas %s', (_, expected, goal) => {
+  openRegister(benchPress().goal, goal)
+
+  expect(linkNames()).toEqual(expected)
 })
 
 test('cancelar volta ao ano', async () => {

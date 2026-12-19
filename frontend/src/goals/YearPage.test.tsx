@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router'
 import { expect, test } from 'vitest'
@@ -138,6 +138,15 @@ test('uma meta só, mas com várias medidas, também pergunta', () => {
 test('registrar progresso vai direto quando só há uma opção', () => {
   openYear(benchPress().goal, upcoming)
   expect(registerHref()).toBe('/metas/1/medidas/1')
+})
+
+test('meta de etapas conta como uma opção', () => {
+  openYear(stepGoal(6))
+  expect(registerHref()).toBe('/metas/3')
+  cleanup()
+
+  openYear(stepGoal(6), benchPress().goal)
+  expect(registerHref()).toBe('/metas/registrar')
 })
 
 test('antes de qualquer meta começar, não há o que registrar', () => {
