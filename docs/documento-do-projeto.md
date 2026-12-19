@@ -71,7 +71,7 @@ Tudo é calculado na hora a partir dos registros. Nada disso fica gravado no ban
 | Projeção no prazo | partida + (atual − partida) ÷ `t` |
 | Necessário por mês | (alvo − atual) ÷ (dias restantes ÷ 30,44) |
 | Data equivalente | início + `p` × duração; em meta batida ou encerrada, `p` usa o melhor valor. Em etapas, entre o prazo da última concluída e o da próxima, é hoje; atrás do ritmo, é o prazo que passou |
-| Diferença em semanas | (`p` − `t`) × duração em dias ÷ 7 |
+| Diferença em semanas | (`p` − `t`) × duração em dias ÷ 7. Em etapas, vai de hoje até a data equivalente |
 | Prazo da próxima etapa | início + (concluídas + 1) ÷ total × duração |
 
 **Situação** de cada medida ou meta de etapas, nesta ordem: **(limites são escolha minha)**
