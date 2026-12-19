@@ -115,15 +115,34 @@ class GoalApiTest extends GoalApiTestBase {
     }
 
     @Test
-    void listsRecentlyEndedGoals() throws Exception {
+    void listBringsWhatTheYearNeeds() throws Exception {
         String ana = newUser();
-        createGoal(ana, goal("Há 91 dias", "2027-01-01", "2027-03-16", measure("Carga", 30, 40)));
-        createGoal(ana, goal("Há 90 dias", "2027-01-01", "2027-03-17", measure("Carga", 30, 40)));
-        createGoal(ana, BENCH_PRESS);
+        createGoal(ana, goal("Inglês fluente", "2027-01-01", "2027-12-31",
+                measure("Gramática", 60, 80), measure("Vocabulário", 50, 80), measure("Listening", 55, 80)));
 
         mvc.perform(get("/api/goals").with(user(ana)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].name", contains("Há 90 dias", "Supino")))
-                .andExpect(jsonPath("$[*].situation", contains("ENDED", "BEHIND")));
+                .andExpect(jsonPath("$[0].startDate").value("2027-01-01"))
+                .andExpect(jsonPath("$[0].deadline").value("2027-12-31"))
+                .andExpect(jsonPath("$[0].today").value("2027-06-15"))
+                .andExpect(jsonPath("$[0].measures[*].name", contains("Gramática", "Vocabulário", "Listening")))
+                .andExpect(jsonPath("$[0].measures[0].unit").value("kg"))
+                .andExpect(jsonPath("$[0].measures[0].targetValue").value(80))
+                .andExpect(jsonPath("$[0].measures[0].pace.equivalentDate").value("2027-01-01"))
+                .andExpect(jsonPath("$[0].measures[0].pace.situation").value("BEHIND"))
+                .andExpect(jsonPath("$[0].measures[0].entries").doesNotExist());
+    }
+
+    @Test
+    void listsGoalsOfThisYearAndUpcomingOnes() throws Exception {
+        String ana = newUser();
+        createGoal(ana, goal("Do ano passado", "2026-06-01", "2026-12-31", measure("Carga", 30, 40)));
+        createGoal(ana, goal("Encerrada neste ano", "2026-06-01", "2027-01-01", measure("Carga", 30, 40)));
+        createGoal(ana, goal("Do ano que vem", "2028-01-01", "2028-12-31", measure("Carga", 30, 40)));
+
+        mvc.perform(get("/api/goals").with(user(ana)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].name", contains("Encerrada neste ano", "Do ano que vem")))
+                .andExpect(jsonPath("$[*].situation", contains("ENDED", "NOT_STARTED")));
     }
 }

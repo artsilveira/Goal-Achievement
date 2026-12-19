@@ -67,6 +67,9 @@ public final class PaceCalculator {
             perMonth = (plan.targetValue().doubleValue() - current.doubleValue()) / (daysLeft / DAYS_PER_MONTH);
         }
         BestValue best = bestValue();
+        // Uma queda depois do fim não desfaz o que foi alcançado.
+        boolean finished = situation == Situation.REACHED || situation == Situation.ENDED;
+        double shownProgress = finished ? (best.value().doubleValue() - start) / distance : progress;
         ActiveNotice notice = active ? notice(best) : ActiveNotice.NONE;
 
         return new Pace(
@@ -78,7 +81,7 @@ public final class PaceCalculator {
                 (current.doubleValue() - expected) * Math.signum(distance),
                 projection,
                 perMonth,
-                plan.start().plusDays(Math.round(Math.clamp(progress, 0, 1) * duration)),
+                plan.start().plusDays(Math.round(Math.clamp(shownProgress, 0, 1) * duration)),
                 (progress - elapsed) * duration / 7,
                 situation,
                 reachedOn,

@@ -70,7 +70,7 @@ Tudo é calculado na hora a partir dos registros. Nada disso fica gravado no ban
 | Valor esperado hoje | partida + (alvo − partida) × `t` |
 | Projeção no prazo | partida + (atual − partida) ÷ `t` |
 | Necessário por mês | (alvo − atual) ÷ (dias restantes ÷ 30,44) |
-| Data equivalente | início + `p` × duração |
+| Data equivalente | início + `p` × duração; em meta batida ou encerrada, `p` usa o melhor valor |
 | Diferença em semanas | (`p` − `t`) × duração em dias ÷ 7 |
 | Prazo da próxima etapa | início + (concluídas + 1) ÷ total × duração |
 

@@ -158,6 +158,25 @@ class PaceCalculatorTest {
         assertThat(tooLow.equivalentDate()).isEqualTo(START);
     }
 
+    /** A coluna do ano mostra o que foi alcançado, mesmo que os últimos registros sejam piores. */
+    @Test
+    void reachedGoalKeepsTheFullYear() {
+        Pace pace = PaceCalculator.calculate(BENCH_PRESS, List.of(on(6, 1, "40"), on(7, 10, "35")),
+                LocalDate.of(2027, 7, 15));
+
+        assertThat(pace.current()).isEqualByComparingTo("35");
+        assertThat(pace.equivalentDate()).isEqualTo(DEADLINE);
+    }
+
+    @Test
+    void endedGoalStopsAtItsBest() {
+        Pace pace = PaceCalculator.calculate(BENCH_PRESS, List.of(on(6, 1, "36"), on(12, 20, "33")),
+                LocalDate.of(2028, 1, 15));
+
+        assertThat(pace.current()).isEqualByComparingTo("33");
+        assertThat(pace.equivalentDate()).isEqualTo(LocalDate.of(2027, 8, 7));
+    }
+
     @Test
     void noticesMissingEntries() {
         List<Reading> readings = List.of(on(5, 15, "33"));

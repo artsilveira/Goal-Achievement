@@ -14,7 +14,7 @@ import java.time.LocalDate;
  * @param difference distância do esperado; positiva quando adiante do ritmo, mesmo em metas que descem
  * @param projection valor no prazo mantendo o ritmo atual; null quando ainda oscila demais
  * @param perMonth mudança necessária por mês; null perto do prazo ou com a meta parada
- * @param equivalentDate dia em que o ritmo ideal estaria no valor atual
+ * @param equivalentDate dia em que o ritmo ideal estaria no valor atual ou, depois de batida ou encerrada, no melhor
  * @param noticeSince desde quando vale o aviso; null sem aviso
  */
 public record Pace(

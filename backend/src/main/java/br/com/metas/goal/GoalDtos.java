@@ -78,7 +78,11 @@ final class GoalDtos {
         }
     }
 
-    record GoalSummary(long id, String name, Situation situation) {}
+    /** A meta na lista, sem os registros, que somariam centenas de linhas por ano em cada medida. */
+    record GoalSummary(long id, String name, LocalDate startDate, LocalDate deadline, LocalDate today,
+            Situation situation, List<MeasureSummary> measures) {}
+
+    record MeasureSummary(long id, String name, String unit, BigDecimal targetValue, Pace pace) {}
 
     record GoalView(long id, String name, LocalDate startDate, LocalDate deadline, LocalDate today,
             Situation situation, List<MeasureView> measures) {}

@@ -7,6 +7,7 @@ import br.com.metas.goal.GoalDtos.EntryResult;
 import br.com.metas.goal.GoalDtos.EntryView;
 import br.com.metas.goal.GoalDtos.GoalSummary;
 import br.com.metas.goal.GoalDtos.GoalView;
+import br.com.metas.goal.GoalDtos.MeasureSummary;
 import br.com.metas.goal.GoalDtos.MeasureView;
 import br.com.metas.goal.GoalDtos.NewGoal;
 import br.com.metas.pace.Pace;
@@ -62,10 +63,10 @@ class GoalService {
     @Transactional(readOnly = true)
     List<GoalSummary> list(String email) {
         List<Goal> visible = goals.findByUserEmailAndDeadlineGreaterThanEqualOrderById(
-                email, today().minusDays(DAYS_VISIBLE_AFTER_DEADLINE));
+                email, oldestVisibleDeadline(today()));
         Map<Long, List<Entry>> entriesByMeasure = groupByMeasure(entries.findByMeasureGoalInOrderByEntryDate(visible));
         return visible.stream()
-                .map(goal -> new GoalSummary(goal.getId(), goal.getName(), situation(paces(goal, entriesByMeasure))))
+                .map(goal -> toSummary(goal, entriesByMeasure))
                 .toList();
     }
 
@@ -130,10 +131,14 @@ class GoalService {
                 measure.getTargetValue(), pace(measure, measureEntries), history);
     }
 
-    private List<Pace> paces(Goal goal, Map<Long, List<Entry>> entriesByMeasure) {
-        return goal.getMeasures().stream()
-                .map(measure -> pace(measure, entriesByMeasure.getOrDefault(measure.getId(), List.of())))
+    private GoalSummary toSummary(Goal goal, Map<Long, List<Entry>> entriesByMeasure) {
+        List<MeasureSummary> measures = goal.getMeasures().stream()
+                .map(measure -> new MeasureSummary(measure.getId(), measure.getName(), measure.getUnit(),
+                        measure.getTargetValue(),
+                        pace(measure, entriesByMeasure.getOrDefault(measure.getId(), List.of()))))
                 .toList();
+        return new GoalSummary(goal.getId(), goal.getName(), goal.getStartDate(), goal.getDeadline(), today(),
+                situation(measures.stream().map(MeasureSummary::pace).toList()), measures);
     }
 
     private Pace pace(Measure measure, List<Entry> measureEntries) {
@@ -151,6 +156,13 @@ class GoalService {
 
     private static Map<Long, List<Entry>> groupByMeasure(List<Entry> goalEntries) {
         return goalEntries.stream().collect(Collectors.groupingBy(entry -> entry.getMeasure().getId()));
+    }
+
+    /** Na tela Ano, toda meta que passou por este ano tem coluna, mesmo encerrada há muito tempo. */
+    static LocalDate oldestVisibleDeadline(LocalDate today) {
+        LocalDate startOfYear = today.withDayOfYear(1);
+        LocalDate recentlyEnded = today.minusDays(DAYS_VISIBLE_AFTER_DEADLINE);
+        return recentlyEnded.isBefore(startOfYear) ? recentlyEnded : startOfYear;
     }
 
     private LocalDate today() {
