@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { dailyMessage, goalHeadline, headline, messageAfterEntry } from './messages.ts'
+import { dailyMessage, describeGoal, goalHeadline, headline, messageAfterEntry, yearMessage } from './messages.ts'
 import { benchPress, testGoal } from './testGoals.ts'
 import type { Change } from './types.ts'
 
@@ -295,4 +295,81 @@ test.each([
   ['ENDED', 'O prazo terminou em 31 de dezembro.'],
 ] as const)('título da meta com várias medidas: %s', (situation, expected) => {
   expect(goalHeadline(testGoal([{}, {}], { situation }))).toBe(expected)
+})
+
+const english = testGoal(
+  [
+    { name: 'Gramática', unit: null, startValue: 60, targetValue: 80, pace: { current: 64 } },
+    { name: 'Vocabulário', unit: null, startValue: 50, targetValue: 80, pace: { current: 64, situation: 'ON_PACE' } },
+    { name: 'Listening', unit: null, startValue: 55, targetValue: 80, pace: { current: 68, situation: 'AHEAD' } },
+  ],
+  { id: 2, name: 'Inglês' },
+)
+
+test('o destaque do ano é a medida mais atrasada entre todas as metas', () => {
+  expect(yearMessage([benchPress().goal, english])).toEqual({
+    lead: 'Gramática ainda está em março',
+    rest: 'São 13 semanas atrás do ritmo.',
+  })
+})
+
+test('com uma medida só, o destaque usa o nome da meta', () => {
+  expect(yearMessage([benchPress().goal])).toEqual({
+    lead: 'Supino ainda está em abril',
+    rest: 'São 8 semanas atrás do ritmo.',
+  })
+})
+
+test('o destaque diz o ano quando a meta ficou no ano anterior', () => {
+  const { goal } = benchPress({ pace: { current: 31 } }, { startDate: '2026-07-01', deadline: '2028-06-30' })
+  expect(yearMessage([goal])).toEqual({
+    lead: 'Supino ainda está em setembro de 2026',
+    rest: 'São 39 semanas atrás do ritmo.',
+  })
+})
+
+test('em meta curta, o atraso aparece em dias', () => {
+  const short = { startDate: '2027-06-01', deadline: '2027-06-29' }
+  expect(yearMessage([benchPress({ pace: { current: 32 } }, short).goal])).toEqual({
+    lead: 'Supino ainda está em 7 de junho',
+    rest: 'São 8 dias atrás do ritmo.',
+  })
+  expect(yearMessage([benchPress({ pace: { weeksDifference: -0.17 } }, short).goal]).rest).toBe(
+    'É 1 dia atrás do ritmo.',
+  )
+})
+
+const ended = benchPress({ pace: { situation: 'ENDED' } }, { deadline: '2027-03-31', situation: 'ENDED' }).goal
+
+test.each(['ON_PACE', 'AHEAD', 'REACHED'] as const)('sem nada atrás, tudo no ritmo: %s', (situation) => {
+  const { goal } = benchPress({ pace: { situation } }, { situation })
+  expect(yearMessage([goal])).toEqual({ lead: 'Tudo no ritmo.', rest: '' })
+  expect(yearMessage([ended, goal])).toEqual({ lead: 'Tudo no ritmo.', rest: '' })
+})
+
+test('sem meta em andamento, diz qual começa primeiro', () => {
+  const upcoming = (name: string, startDate: string) =>
+    benchPress({ pace: { situation: 'NOT_STARTED' } }, { name, startDate, deadline: '2028-12-31', situation: 'NOT_STARTED' })
+      .goal
+  expect(yearMessage([ended, upcoming('Corrida', '2028-03-01'), upcoming('Supino', '2028-01-01')])).toEqual({
+    lead: 'Nenhuma meta em andamento.',
+    rest: 'Supino começa em 1º de janeiro de 2028.',
+  })
+  expect(yearMessage([ended])).toEqual({ lead: 'Nenhuma meta em andamento.', rest: '' })
+})
+
+test('a descrição da coluna diz a situação com palavras', () => {
+  expect(describeGoal(benchPress().goal)).toBe('Supino: 33 kg, atrás do ritmo.')
+  expect(describeGoal(english)).toBe(
+    'Inglês: Gramática 64, atrás do ritmo; Vocabulário 64, no ritmo; Listening 68, adiante do ritmo.',
+  )
+  expect(describeGoal(benchPress({ pace: { current: 35, best: 40, situation: 'REACHED' } }).goal)).toBe(
+    'Supino: 40 kg, alvo alcançado.',
+  )
+  expect(describeGoal(benchPress({ pace: { best: 36, situation: 'ENDED' } }).goal)).toBe(
+    'Supino: 36 kg, prazo encerrado.',
+  )
+  expect(describeGoal(benchPress({}, { startDate: '2027-09-01', situation: 'NOT_STARTED' }).goal)).toBe(
+    'Supino: começa em 1º de setembro.',
+  )
 })

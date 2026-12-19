@@ -1,5 +1,5 @@
 import { formatCalculated, formatDay, formatMonth, formatValue } from './format.ts'
-import type { Change, Goal, Measure } from './types.ts'
+import type { Change, Goal, GoalSummary, Measure, MeasureSummary, Situation } from './types.ts'
 
 /** Vermelho (late) indica atraso em relação ao ritmo, nunca um dia ruim. */
 export type Message = { tone: 'good' | 'late' | 'calm'; lead: string; rest: string }
@@ -8,7 +8,7 @@ const DAY_IN_MS = 86_400_000
 const DAYS_PER_MONTH = 30.44
 
 /** Depois de batida ou encerrada, a medida mostra o melhor valor: uma queda não desfaz o que foi alcançado. */
-export function valueToShow({ pace }: Measure) {
+export function valueToShow({ pace }: Pick<Measure, 'pace'>) {
   return pace.situation === 'REACHED' || pace.situation === 'ENDED' ? pace.best : pace.current
 }
 
@@ -132,6 +132,65 @@ export function dailyMessage(goal: Goal, measure: Measure): Message {
   if (pace.situation === 'BEHIND') return { tone: 'late', lead: `${gap} atrás do ritmo.`, rest }
   if (pace.situation === 'AHEAD') return { tone: 'good', lead: `${gap} adiante do ritmo.`, rest }
   return { tone: 'good', lead: 'No ritmo.', rest }
+}
+
+/** Frase de destaque da tela Ano. */
+export function yearMessage(goals: GoalSummary[]): { lead: string; rest: string } {
+  const behind = goals.flatMap((goal) =>
+    goal.measures.filter(({ pace }) => pace.situation === 'BEHIND').map((measure) => ({ goal, measure })),
+  )
+  if (behind.length > 0) {
+    const { goal, measure } = behind.reduce((worst, other) =>
+      other.measure.pace.weeksDifference < worst.measure.pace.weeksDifference ? other : worst,
+    )
+    const name = goal.measures.length === 1 ? goal.name : measure.name
+    return {
+      lead: `${name} ainda está em ${equivalentTime(goal, measure)}`,
+      rest: `${timeBehind(measure)} atrás do ritmo.`,
+    }
+  }
+
+  const hasRunningGoal = goals.some(({ startDate, deadline, today }) => startDate <= today && today <= deadline)
+  if (hasRunningGoal) return { lead: 'Tudo no ritmo.', rest: '' }
+
+  const [next] = goals
+    .filter((goal) => goal.situation === 'NOT_STARTED')
+    .sort((one, other) => one.startDate.localeCompare(other.startDate))
+  return {
+    lead: 'Nenhuma meta em andamento.',
+    rest: next ? `${next.name} começa em ${formatDay(next.startDate, next.today)}.` : '',
+  }
+}
+
+const SITUATION_TEXT: Record<Situation, string> = {
+  NOT_STARTED: 'ainda não começou',
+  REACHED: 'alvo alcançado',
+  ENDED: 'prazo encerrado',
+  ON_PACE: 'no ritmo',
+  AHEAD: 'adiante do ritmo',
+  BEHIND: 'atrás do ritmo',
+}
+
+/** Diz com palavras o que a coluna mostra com altura e cor, para quem usa leitor de tela. */
+export function describeGoal(goal: GoalSummary): string {
+  if (goal.situation === 'NOT_STARTED') return `${goal.name}: começa em ${formatDay(goal.startDate, goal.today)}.`
+  const measures = goal.measures.map((measure) => {
+    const name = goal.measures.length > 1 ? `${measure.name} ` : ''
+    return `${name}${formatValue(valueToShow(measure), measure.unit)}, ${SITUATION_TEXT[measure.pace.situation]}`
+  })
+  return `${goal.name}: ${measures.join('; ')}.`
+}
+
+/** No mês atual, "ainda está em junho" não diria nada; aí vale o dia. */
+function equivalentTime({ today }: GoalSummary, { pace }: MeasureSummary) {
+  const isThisMonth = pace.equivalentDate.slice(0, 7) === today.slice(0, 7)
+  return isThisMonth ? formatDay(pace.equivalentDate, today) : formatMonth(pace.equivalentDate, today)
+}
+
+function timeBehind({ pace }: MeasureSummary) {
+  const days = Math.round(-pace.weeksDifference * 7)
+  if (days === 1) return 'É 1 dia'
+  return days < 14 ? `São ${days} dias` : `São ${Math.round(days / 7)} semanas`
 }
 
 function startsOn(goal: Goal) {

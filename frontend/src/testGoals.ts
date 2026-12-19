@@ -55,7 +55,7 @@ function testMeasure(goal: Goal, index: number, options: MeasureOptions): Measur
       difference: (current - expected) * Math.sign(distance),
       projection: null,
       perMonth: daysLeft >= 30 ? (targetValue - current) / (daysLeft / 30.44) : null,
-      equivalentDate: goal.startDate,
+      equivalentDate: addDays(goal.startDate, Math.round(Math.min(1, Math.max(0, progress)) * duration)),
       weeksDifference: ((progress - elapsed) * duration) / 7,
       situation: 'BEHIND',
       reachedOn: null,
@@ -64,6 +64,10 @@ function testMeasure(goal: Goal, index: number, options: MeasureOptions): Measur
       ...options.pace,
     },
   }
+}
+
+function addDays(date: string, amount: number) {
+  return new Date(Date.parse(date) + amount * DAY).toISOString().slice(0, 10)
 }
 
 function days(from: string, to: string) {

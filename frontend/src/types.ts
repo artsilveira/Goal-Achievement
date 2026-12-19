@@ -46,7 +46,9 @@ export type Goal = {
   measures: Measure[]
 }
 
-export type GoalSummary = { id: number; name: string; situation: Situation }
+/** O que a lista de metas traz. Uma Goal inteira também serve como GoalSummary. */
+export type MeasureSummary = Omit<Measure, 'startValue' | 'entries'>
+export type GoalSummary = Omit<Goal, 'measures'> & { measures: MeasureSummary[] }
 
 export type NewMeasure = { name: string; unit: string | null; startValue: number; targetValue: number }
 export type NewGoal = { name: string; startDate: string; deadline: string; measures: NewMeasure[] }
