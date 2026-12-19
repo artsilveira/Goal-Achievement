@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { Link, MemoryRouter, Outlet, Route, Routes, useNavigate, type InitialEntry } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
 import { ApiError, request } from '../api.ts'
-import { benchPress, testGoal } from '../testGoals.ts'
+import { benchPress, stepGoal, testGoal } from '../testGoals.ts'
 import type { Goal } from '../types.ts'
 import { GoalPage } from './GoalPage.tsx'
 
@@ -109,6 +109,22 @@ test('um registro que demora não troca a meta que está aberta', async () => {
 
   expect(screen.getByText('Peso corporal')).toBeTruthy()
   expect(updateGoal).toHaveBeenLastCalledWith(afterEntry)
+})
+
+test('uma conclusão que demora não troca a meta que está aberta', async () => {
+  const user = openGoal(stepGoal(6), <Link to="/metas/2">Peso</Link>, '/metas/3')
+  let finishSaving!: (result: unknown) => void
+  requestMock.mockReturnValueOnce(new Promise((resolve) => (finishSaving = resolve)))
+  await user.click(await screen.findByRole('button', { name: 'Concluir próxima etapa' }))
+  requestMock.mockResolvedValueOnce(testGoal([{ name: 'Peso corporal' }], { id: 2 }))
+  await user.click(screen.getByRole('link', { name: 'Peso' }))
+  await screen.findByText('Peso corporal')
+
+  const changed = stepGoal(7)
+  await act(async () => finishSaving(changed))
+
+  expect(screen.getByText('Peso corporal')).toBeTruthy()
+  expect(updateGoal).toHaveBeenLastCalledWith(changed)
 })
 
 /** O relógio vai para 17 de junho; a meta foi aberta no dia 15. */

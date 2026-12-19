@@ -8,6 +8,7 @@ import { valueToShow } from './goalColumns.ts'
 import type { GoalsContext } from './GoalsLayout.tsx'
 import { MeasurePanel, TONE_CLASS } from './MeasurePanel.tsx'
 import { CompactPaceChart } from './PaceChart.tsx'
+import { StepsPanel } from './StepsPanel.tsx'
 import { useReloadOnNewDay } from './useReloadOnNewDay.ts'
 
 export function GoalPage() {
@@ -53,6 +54,8 @@ export function GoalPage() {
     )
   }
   if (goal?.id !== Number(goalId)) return <div aria-busy="true" />
+
+  if (goal.stepsPace) return <StepsPanel key={goal.id} goal={goal} onGoalChange={updateIfStillOpen} />
 
   const openMeasure =
     goal.measures.length === 1 ? goal.measures[0] : goal.measures.find((measure) => String(measure.id) === measureId)
