@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
-import { Link, MemoryRouter, Outlet, Route, Routes } from 'react-router'
+import { Link, MemoryRouter, Outlet, Route, Routes, useNavigate, type InitialEntry } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
 import { ApiError, request } from '../api.ts'
 import { benchPress, testGoal } from '../testGoals.ts'
@@ -18,10 +18,10 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-function openGoal(goal: Goal, tabs?: ReactNode) {
+function openGoal(goal: Goal, tabs?: ReactNode, entry: InitialEntry = '/metas/1') {
   requestMock.mockResolvedValueOnce(goal)
   render(
-    <MemoryRouter initialEntries={['/metas/1']}>
+    <MemoryRouter initialEntries={[entry]}>
       {tabs}
       <Routes>
         <Route element={<Outlet context={{ updateGoal }} />}>
@@ -58,6 +58,31 @@ test('registrar troca a frase do dia a dia pela resposta ao registro', async () 
   expect(screen.getByRole('heading', { name: '34 kg. Faltam 6 até dezembro.' })).toBeTruthy()
   expect(screen.getByRole('row', { name: /hoje 34 kg/ })).toBeTruthy()
   expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Registrar' }))
+})
+
+function BackButton() {
+  const navigate = useNavigate()
+  return <button onClick={() => navigate(-1)}>Voltar</button>
+}
+
+test('vindo do ano, a meta abre registrando, mas só da primeira vez', async () => {
+  const tabs = (
+    <>
+      <Link to="/metas/2">Peso</Link>
+      <BackButton />
+    </>
+  )
+  const user = openGoal(benchPress().goal, tabs, { pathname: '/metas/1/medidas/1', state: { register: true } })
+  expect((await screen.findByLabelText<HTMLInputElement>('Carga de cada lado, em kg')).value).toBe('33')
+
+  requestMock.mockResolvedValueOnce(testGoal([{ name: 'Peso corporal' }], { id: 2 }))
+  await user.click(screen.getByRole('link', { name: 'Peso' }))
+  await screen.findByText('Peso corporal')
+  requestMock.mockResolvedValueOnce(benchPress().goal)
+  await user.click(screen.getByRole('button', { name: 'Voltar' }))
+
+  expect(await screen.findByText('1,5 kg atrás do ritmo.')).toBeTruthy()
+  expect(screen.queryByLabelText('Carga de cada lado, em kg')).toBeNull()
 })
 
 test('registro de um dia passado mostra a frase do dia a dia', async () => {

@@ -31,7 +31,7 @@ const english = testGoal(
 
 test('cada medida é uma coluna, e tocar nela abre a meta', async () => {
   const user = openYear(benchPress().goal, english)
-  expect(screen.getAllByRole('link')).toHaveLength(2)
+  expect(within(screen.getByRole('list')).getAllByRole('link')).toHaveLength(2)
   expect(screen.getAllByTestId('column')).toHaveLength(4)
 
   await user.click(screen.getByRole('link', { name: 'Supino: 33 kg, atrás do ritmo.' }))
@@ -107,4 +107,30 @@ test('sem metas, convida a criar a primeira', () => {
 
   expect(screen.getByRole('heading', { name: 'Crie sua primeira meta' })).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Criar meta' }).getAttribute('href')).toBe('/metas/nova')
+})
+
+const registerHref = () => screen.queryByRole('link', { name: 'Registrar progresso' })?.getAttribute('href')
+const upcoming = benchPress(
+  { pace: { current: 30, situation: 'NOT_STARTED' } },
+  { id: 3, startDate: '2027-09-01', situation: 'NOT_STARTED' },
+).goal
+
+test('registrar progresso pergunta o que registrar quando há mais de uma opção', () => {
+  openYear(benchPress().goal, english)
+  expect(registerHref()).toBe('/metas/registrar')
+})
+
+test('uma meta só, mas com várias medidas, também pergunta', () => {
+  openYear(english)
+  expect(registerHref()).toBe('/metas/registrar')
+})
+
+test('registrar progresso vai direto quando só há uma opção', () => {
+  openYear(benchPress().goal, upcoming)
+  expect(registerHref()).toBe('/metas/1/medidas/1')
+})
+
+test('antes de qualquer meta começar, não há o que registrar', () => {
+  openYear(upcoming)
+  expect(registerHref()).toBeUndefined()
 })

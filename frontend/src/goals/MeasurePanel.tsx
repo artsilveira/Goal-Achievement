@@ -1,5 +1,6 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { useLocation, useNavigate } from 'react-router'
 import { formatShortDay, formatValue } from '../format.ts'
 import { dailyMessage, headline, messageAfterEntry, type Message } from '../messages.ts'
 import type { EntryResult, Goal, Measure } from '../types.ts'
@@ -12,12 +13,21 @@ export const TONE_CLASS: Record<Message['tone'], string> = { good: 'text-good', 
 type Props = { goal: Goal; measure: Measure; onGoalChange: (goal: Goal) => void }
 
 export function MeasurePanel({ goal, measure, onGoalChange }: Props) {
-  const [registering, setRegistering] = useState(false)
+  const { pathname, state } = useLocation()
+  const navigate = useNavigate()
+  const opensRegistering = state?.register === true
+  const [registering, setRegistering] = useState(opensRegistering)
   const [lastResult, setLastResult] = useState<EntryResult>()
   const registerButton = useRef<HTMLButtonElement>(null)
   // A mensagem fala de hoje, então não vale mais se a tela atravessou a noite aberta.
   const lastChange = lastResult?.goal.today === goal.today ? lastResult.change : null
   const message = lastChange ? messageAfterEntry(goal, measure, lastChange) : dailyMessage(goal, measure)
+
+  // O pedido vale uma vez só: sem isto, voltar a esta tela abriria o formulário de novo. Apagar ao
+  // fechar o formulário não serve, porque um registro lento puxaria de volta quem já mudou de aba.
+  useEffect(() => {
+    if (opensRegistering) navigate(pathname, { replace: true, state: null })
+  }, [])
 
   /** O formulário some com o foco dentro dele; sem isto, quem usa teclado voltaria ao topo da página. */
   function closeForm() {

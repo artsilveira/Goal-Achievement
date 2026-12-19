@@ -1,6 +1,8 @@
 import { Link, useOutletContext } from 'react-router'
 import { yearMessage } from '../messages.ts'
+import type { GoalSummary } from '../types.ts'
 import type { GoalsContext } from './GoalsLayout.tsx'
+import { goalsToRegister, registerLink } from './RegisterPage.tsx'
 import { YearChart } from './YearChart.tsx'
 import { touchesYear } from './yearGeometry.ts'
 
@@ -19,7 +21,23 @@ export function YearPage() {
         <h1 className="text-lg leading-snug font-bold">{lead}</h1>
         {rest && <p>{rest}</p>}
       </div>
+      <RegisterButton goals={goalsToRegister(goals)} />
     </>
+  )
+}
+
+/** Com uma opção só, não há o que perguntar. */
+function RegisterButton({ goals }: { goals: GoalSummary[] }) {
+  if (goals.length === 0) return null
+  const [goal] = goals
+  const isOnlyOption = goals.length === 1 && goal.measures.length === 1
+  return (
+    <Link
+      className="button mt-auto text-center"
+      {...(isOnlyOption ? registerLink(goal, goal.measures[0]) : { to: '/metas/registrar' })}
+    >
+      Registrar progresso
+    </Link>
   )
 }
 

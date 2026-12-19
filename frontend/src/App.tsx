@@ -5,6 +5,7 @@ import { AuthPage } from './auth/AuthPage.tsx'
 import { GoalPage } from './goals/GoalPage.tsx'
 import { GoalsLayout } from './goals/GoalsLayout.tsx'
 import { NewGoalPage } from './goals/NewGoalPage.tsx'
+import { RegisterPage } from './goals/RegisterPage.tsx'
 import { YearPage } from './goals/YearPage.tsx'
 
 type Session =
@@ -73,6 +74,7 @@ export function App() {
         <Route path="/metas" element={<GoalsLayout onLeave={leave} />}>
           <Route index element={<YearPage />} />
           <Route path="nova" element={<NewGoalPage />} />
+          <Route path="registrar" element={<RegisterPage />} />
           <Route path=":goalId" element={<GoalPage />} />
           <Route path=":goalId/medidas/:measureId" element={<GoalPage />} />
         </Route>
