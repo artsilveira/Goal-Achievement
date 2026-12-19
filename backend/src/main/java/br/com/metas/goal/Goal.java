@@ -15,6 +15,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
+import org.hibernate.annotations.BatchSize;
 
 @Entity
 class Goal {
@@ -36,6 +37,15 @@ class Goal {
     @OrderBy("position")
     private List<Measure> measures = new ArrayList<>();
 
+    /**
+     * Vazia em metas de número. Vem em uma consulta para até 50 metas (BatchSize), e não junto com as
+     * medidas, porque o Hibernate não busca duas listas na mesma consulta.
+     */
+    @OneToMany(mappedBy = "goal", cascade = CascadeType.ALL)
+    @OrderBy("position")
+    @BatchSize(size = 50)
+    private List<Step> steps = new ArrayList<>();
+
     protected Goal() {}
 
     Goal(AppUser user, String name, LocalDate startDate, LocalDate deadline) {
@@ -49,7 +59,19 @@ class Goal {
         measures.add(new Measure(this, measures.size(), name, unit, startValue, targetValue));
     }
 
-    boolean hasSameMeasures(Goal other) {
+    void addStep(String name) {
+        steps.add(new Step(this, steps.size(), name));
+    }
+
+    boolean hasSameContent(Goal other) {
+        return hasSameMeasures(other) && stepNames().equals(other.stepNames());
+    }
+
+    private List<String> stepNames() {
+        return steps.stream().map(Step::getName).toList();
+    }
+
+    private boolean hasSameMeasures(Goal other) {
         List<Measure> others = other.getMeasures();
         return measures.size() == others.size()
                 && IntStream.range(0, measures.size()).allMatch(i -> measures.get(i).isSameAs(others.get(i)));
@@ -73,5 +95,9 @@ class Goal {
 
     List<Measure> getMeasures() {
         return measures;
+    }
+
+    List<Step> getSteps() {
+        return steps;
     }
 }

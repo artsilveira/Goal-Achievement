@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -41,7 +42,15 @@ class GoalApiTest extends GoalApiTestBase {
                 Arguments.of(goal(" ", "2027-01-01", "2027-12-31", measure), "Dê um nome para a meta."),
                 Arguments.of(goal("a".repeat(41), "2027-01-01", "2027-12-31", measure),
                         "O nome da meta pode ter até 40 caracteres."),
-                Arguments.of(goal("Supino", "2027-01-01", "2027-12-31"), "A meta precisa ter de 1 a 5 medidas."),
+                Arguments.of(goal("Supino", "2027-01-01", "2027-12-31"), "Escolha medidas ou etapas para a meta."),
+                Arguments.of(stepGoal("Dev", "2027-01-01", "2027-12-31"), "Escolha medidas ou etapas para a meta."),
+                Arguments.of(goal("Dev", "2027-01-01", "2027-12-31", measure).replace("}]}", "}], \"steps\": [\"Curso\"]}"),
+                        "Escolha medidas ou etapas para a meta."),
+                Arguments.of(stepGoal("Dev", "2027-01-01", "2027-12-31",
+                        Collections.nCopies(51, "Curso").toArray(String[]::new)), "A meta pode ter até 50 etapas."),
+                Arguments.of(stepGoal("Dev", "2027-01-01", "2027-12-31", "Curso", " "), "Dê um nome para cada etapa."),
+                Arguments.of(stepGoal("Dev", "2027-01-01", "2027-12-31", "a".repeat(41)),
+                        "O nome da etapa pode ter até 40 caracteres."),
                 Arguments.of(goal("Supino", "2027-01-01", "2027-12-31",
                         Collections.nCopies(6, measure).toArray(String[]::new)), "A meta precisa ter de 1 a 5 medidas."),
                 Arguments.of(goal("Supino", "2027-01-01", "2027-12-31", measure("Carga", 40, 40)),
@@ -59,6 +68,53 @@ class GoalApiTest extends GoalApiTestBase {
         postGoal(newUser(), json)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(detail));
+    }
+
+    @Test
+    void createsGoalWithSteps() throws Exception {
+        String ana = newUser();
+        String created = createGoal(ana, stepGoal("Dev", "2027-01-01", "2027-12-31",
+                "Curso de Spring Boot", " App de metas publicado ", "Currículo"));
+
+        getGoal(ana, read(created, "$.id"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.steps[*].name",
+                        contains("Curso de Spring Boot", "App de metas publicado", "Currículo")))
+                .andExpect(jsonPath("$.steps[0].completedOn").value(nullValue()))
+                .andExpect(jsonPath("$.measures", empty()))
+                .andExpect(jsonPath("$.stepsPace.total").value(3))
+                .andExpect(jsonPath("$.stepsPace.completed").value(0))
+                .andExpect(jsonPath("$.stepsPace.situation").value("BEHIND"))
+                .andExpect(jsonPath("$.situation").value("BEHIND"));
+    }
+
+    @Test
+    void listBringsStepGoals() throws Exception {
+        String ana = newUser();
+        createGoal(ana, BENCH_PRESS);
+        createGoal(ana, stepGoal("Dev", "2027-01-01", "2027-12-31", "Curso", "Currículo"));
+        createGoal(ana, stepGoal("Casa", "2027-06-01", "2027-12-31", "Orçamento", "Pintura", "Mudança"));
+
+        mvc.perform(get("/api/goals").with(user(ana)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].stepsPace").value(nullValue()))
+                .andExpect(jsonPath("$[1].stepsPace.total").value(2))
+                .andExpect(jsonPath("$[1].situation").value("ON_PACE"))
+                .andExpect(jsonPath("$[2].stepsPace.total").value(3))
+                .andExpect(jsonPath("$[2].measures", empty()))
+                .andExpect(jsonPath("$[2].steps").doesNotExist());
+    }
+
+    @Test
+    void sendingTheSameStepGoalAgainDoesNotDuplicate() throws Exception {
+        String ana = newUser();
+        long first = read(createGoal(ana, stepGoal("Dev", "2027-01-01", "2027-12-31", "Curso", "Currículo")), "$.id");
+
+        assertThat(read(createGoal(ana, stepGoal("Dev", "2027-01-01", "2027-12-31", "Curso", "Currículo")), "$.id"))
+                .isEqualTo(first);
+        createGoal(ana, stepGoal("Dev", "2027-01-01", "2027-12-31", "Currículo", "Curso"));
+        createGoal(ana, stepGoal("Dev", "2027-01-01", "2027-12-31", "Curso", "Currículo", "Projeto"));
+        mvc.perform(get("/api/goals").with(user(ana))).andExpect(jsonPath("$", hasSize(3)));
     }
 
     @Test

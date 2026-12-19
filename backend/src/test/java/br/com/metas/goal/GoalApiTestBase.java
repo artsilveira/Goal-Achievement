@@ -12,6 +12,8 @@ import br.com.metas.user.AppUser;
 import br.com.metas.user.AppUserRepository;
 import com.jayway.jsonpath.JsonPath;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -59,6 +61,13 @@ abstract class GoalApiTestBase {
         return """
                 {"name": "%s", "startDate": "%s", "deadline": "%s", "measures": [%s]}"""
                 .formatted(name, startDate, deadline, String.join(",", measures));
+    }
+
+    static String stepGoal(String name, String startDate, String deadline, String... steps) {
+        return """
+                {"name": "%s", "startDate": "%s", "deadline": "%s", "steps": [%s]}"""
+                .formatted(name, startDate, deadline,
+                        Stream.of(steps).map(step -> '"' + step + '"').collect(Collectors.joining(",")));
     }
 
     static String measure(String name, int startValue, int targetValue) {

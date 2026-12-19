@@ -10,9 +10,12 @@ import br.com.metas.goal.GoalDtos.GoalView;
 import br.com.metas.goal.GoalDtos.MeasureSummary;
 import br.com.metas.goal.GoalDtos.MeasureView;
 import br.com.metas.goal.GoalDtos.NewGoal;
+import br.com.metas.goal.GoalDtos.StepView;
 import br.com.metas.pace.Pace;
 import br.com.metas.pace.PaceCalculator;
 import br.com.metas.pace.Situation;
+import br.com.metas.pace.StepsPace;
+import br.com.metas.pace.StepsPaceCalculator;
 import br.com.metas.user.AppUser;
 import br.com.metas.user.AppUserRepository;
 import java.math.BigDecimal;
@@ -21,6 +24,7 @@ import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -51,10 +55,11 @@ class GoalService {
         Goal goal = new Goal(owner, newGoal.name(), newGoal.startDate(), newGoal.deadline());
         newGoal.measures().forEach(measure ->
                 goal.addMeasure(measure.name(), measure.unit(), measure.startValue(), measure.targetValue()));
+        newGoal.steps().forEach(goal::addStep);
         // Se a resposta se perdeu no caminho e a pessoa tentou de novo, vale a meta que já foi criada.
         return goals.findByUserEmailAndNameAndStartDateAndDeadline(
                         email, goal.getName(), goal.getStartDate(), goal.getDeadline()).stream()
-                .filter(goal::hasSameMeasures)
+                .filter(goal::hasSameContent)
                 .findFirst()
                 .map(existing -> find(email, existing.getId()))
                 .orElseGet(() -> toView(goals.save(goal), List.of()));
@@ -119,8 +124,12 @@ class GoalService {
         List<MeasureView> measures = goal.getMeasures().stream()
                 .map(measure -> toView(measure, entriesByMeasure.getOrDefault(measure.getId(), List.of())))
                 .toList();
+        List<StepView> steps = goal.getSteps().stream()
+                .map(step -> new StepView(step.getId(), step.getName(), step.getCompletedOn()))
+                .toList();
+        StepsPace stepsPace = stepsPace(goal);
         return new GoalView(goal.getId(), goal.getName(), goal.getStartDate(), goal.getDeadline(), today(),
-                situation(measures.stream().map(MeasureView::pace).toList()), measures);
+                situation(measures.stream().map(MeasureView::pace).toList(), stepsPace), measures, stepsPace, steps);
     }
 
     private MeasureView toView(Measure measure, List<Entry> measureEntries) {
@@ -137,16 +146,31 @@ class GoalService {
                         measure.getTargetValue(),
                         pace(measure, entriesByMeasure.getOrDefault(measure.getId(), List.of()))))
                 .toList();
+        StepsPace stepsPace = stepsPace(goal);
         return new GoalSummary(goal.getId(), goal.getName(), goal.getStartDate(), goal.getDeadline(), today(),
-                situation(measures.stream().map(MeasureSummary::pace).toList()), measures);
+                situation(measures.stream().map(MeasureSummary::pace).toList(), stepsPace), measures, stepsPace);
     }
 
     private Pace pace(Measure measure, List<Entry> measureEntries) {
         return PaceCalculator.calculate(measure.toPlan(), measureEntries.stream().map(Entry::toReading).toList(), today());
     }
 
-    /** A meta vale pela medida mais atrasada e só é batida quando todas as medidas forem. */
-    private static Situation situation(List<Pace> paces) {
+    /** Null em metas de número. */
+    private StepsPace stepsPace(Goal goal) {
+        List<Step> steps = goal.getSteps();
+        if (steps.isEmpty()) {
+            return null;
+        }
+        List<LocalDate> completedOn = steps.stream().map(Step::getCompletedOn).filter(Objects::nonNull).toList();
+        return StepsPaceCalculator.calculate(
+                goal.getStartDate(), goal.getDeadline(), steps.size(), completedOn, today());
+    }
+
+    /** Com medidas, a meta vale pela mais atrasada e só é batida quando todas forem. */
+    private static Situation situation(List<Pace> paces, StepsPace stepsPace) {
+        if (stepsPace != null) {
+            return stepsPace.situation();
+        }
         return paces.stream()
                 .filter(pace -> pace.situation() != Situation.REACHED)
                 .min(Comparator.comparingDouble(pace -> pace.progress() - pace.elapsed()))

@@ -2,6 +2,7 @@ package br.com.metas.goal;
 
 import br.com.metas.pace.Pace;
 import br.com.metas.pace.Situation;
+import br.com.metas.pace.StepsPace;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Digits;
@@ -32,12 +33,22 @@ final class GoalDtos {
             @NotNull(message = "Escolha o prazo.")
             LocalDate deadline,
 
-            @NotNull(message = "A meta precisa ter de 1 a 5 medidas.")
-            @Size(min = 1, max = 5, message = "A meta precisa ter de 1 a 5 medidas.")
-            List<@NotNull(message = "Confira as medidas.") @Valid NewMeasure> measures) {
+            @Size(max = 5, message = "A meta precisa ter de 1 a 5 medidas.")
+            List<@NotNull(message = "Confira as medidas.") @Valid NewMeasure> measures,
+
+            @Size(max = 50, message = "A meta pode ter até 50 etapas.")
+            List<@NotBlank(message = "Dê um nome para cada etapa.")
+                    @Size(max = 40, message = "O nome da etapa pode ter até 40 caracteres.") String> steps) {
 
         NewGoal {
             name = strip(name);
+            measures = measures == null ? List.of() : measures;
+            steps = steps == null ? List.of() : steps.stream().map(GoalDtos::strip).toList();
+        }
+
+        @AssertTrue(message = "Escolha medidas ou etapas para a meta.")
+        public boolean isEitherMeasuresOrSteps() {
+            return measures.isEmpty() != steps.isEmpty();
         }
 
         @AssertTrue(message = "O prazo precisa ser pelo menos 28 dias depois do início.")
@@ -80,12 +91,16 @@ final class GoalDtos {
 
     /** A meta na lista, sem os registros, que somariam centenas de linhas por ano em cada medida. */
     record GoalSummary(long id, String name, LocalDate startDate, LocalDate deadline, LocalDate today,
-            Situation situation, List<MeasureSummary> measures) {}
+            Situation situation, List<MeasureSummary> measures, StepsPace stepsPace) {}
 
     record MeasureSummary(long id, String name, String unit, BigDecimal targetValue, Pace pace) {}
 
+    /** Em metas de número, stepsPace é null e steps é vazia. Em metas de etapas, measures é vazia. */
     record GoalView(long id, String name, LocalDate startDate, LocalDate deadline, LocalDate today,
-            Situation situation, List<MeasureView> measures) {}
+            Situation situation, List<MeasureView> measures, StepsPace stepsPace, List<StepView> steps) {}
+
+    /** A data é null enquanto a etapa não for concluída. */
+    record StepView(long id, String name, LocalDate completedOn) {}
 
     /** Registros em ordem de data. */
     record MeasureView(long id, String name, String unit, BigDecimal startValue, BigDecimal targetValue,
