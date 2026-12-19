@@ -33,6 +33,21 @@ class Step {
         this.name = name;
     }
 
+    /** Um envio repetido depois da meia-noite não pode trocar a data da primeira conclusão. */
+    void complete(LocalDate today) {
+        if (completedOn == null) {
+            completedOn = today;
+        }
+    }
+
+    void reopen() {
+        completedOn = null;
+    }
+
+    Goal getGoal() {
+        return goal;
+    }
+
     Long getId() {
         return id;
     }

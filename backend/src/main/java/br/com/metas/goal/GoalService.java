@@ -39,12 +39,15 @@ class GoalService {
 
     private final GoalRepository goals;
     private final EntryRepository entries;
+    private final StepRepository steps;
     private final AppUserRepository users;
     private final Clock clock;
 
-    GoalService(GoalRepository goals, EntryRepository entries, AppUserRepository users, Clock clock) {
+    GoalService(GoalRepository goals, EntryRepository entries, StepRepository steps,
+            AppUserRepository users, Clock clock) {
         this.goals = goals;
         this.entries = entries;
+        this.steps = steps;
         this.users = users;
         this.clock = clock;
     }
@@ -97,6 +100,28 @@ class GoalService {
         Change change = date.equals(today()) ? changeToday(goal, measureId, request.value()) : null;
         entries.saveForDay(measureId, date, request.value(), request.note());
         return new EntryResult(find(email, goalId), change);
+    }
+
+    @Transactional
+    GoalView completeStep(String email, long stepId) {
+        Step step = findStep(email, stepId);
+        if (today().isBefore(step.getGoal().getStartDate())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A meta ainda não começou.");
+        }
+        step.complete(today());
+        return find(email, step.getGoal().getId());
+    }
+
+    @Transactional
+    GoalView reopenStep(String email, long stepId) {
+        Step step = findStep(email, stepId);
+        step.reopen();
+        return find(email, step.getGoal().getId());
+    }
+
+    private Step findStep(String email, long stepId) {
+        return steps.findByIdAndGoalUserEmail(stepId, email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Etapa não encontrada."));
     }
 
     /** Ignora o que já estava registrado hoje, para corrigir um valor digitado errado não parecer uma queda. */

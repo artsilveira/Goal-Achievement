@@ -10,6 +10,7 @@ import java.security.Principal;
 import java.time.LocalDate;
 import java.util.List;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -50,5 +51,16 @@ class GoalController {
     EntryResult register(@PathVariable long measureId, @PathVariable LocalDate date,
             @Valid @RequestBody EntryRequest request, Principal principal) {
         return goals.register(principal.getName(), measureId, date, request);
+    }
+
+    /** A conclusão existe ou não, então repetir o PUT ou o DELETE não muda nada. A data é sempre a de hoje. */
+    @PutMapping("/steps/{stepId}/completion")
+    GoalView completeStep(@PathVariable long stepId, Principal principal) {
+        return goals.completeStep(principal.getName(), stepId);
+    }
+
+    @DeleteMapping("/steps/{stepId}/completion")
+    GoalView reopenStep(@PathVariable long stepId, Principal principal) {
+        return goals.reopenStep(principal.getName(), stepId);
     }
 }
