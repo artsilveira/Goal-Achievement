@@ -23,7 +23,7 @@ afterEach(() => {
 })
 
 function openForm(openMeasure = measure) {
-  render(<EntryForm goal={goal} measure={openMeasure} onSaved={onSaved} onCancel={onCancel} />)
+  render(<EntryForm goal={goal} measure={openMeasure} onSaved={onSaved} onDeleted={vi.fn()} onCancel={onCancel} />)
   return userEvent.setup()
 }
 

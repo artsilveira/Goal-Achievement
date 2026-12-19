@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router'
 import { formatShortDay, formatValue } from '../format.ts'
 import { dailyMessage, headline, messageAfterEntry, type Message } from '../messages.ts'
-import type { EntryResult, Goal, Measure } from '../types.ts'
+import type { Entry, EntryResult, Goal, Measure } from '../types.ts'
 import { EntryForm } from './EntryForm.tsx'
 import { PaceChart } from './PaceChart.tsx'
 
@@ -16,7 +16,8 @@ export function MeasurePanel({ goal, measure, onGoalChange }: Props) {
   const { pathname, state } = useLocation()
   const navigate = useNavigate()
   const opensRegistering = state?.register === true
-  const [registering, setRegistering] = useState(opensRegistering)
+  // O registro em correção, ou 'new' para um registro novo.
+  const [openForm, setOpenForm] = useState<Entry | 'new' | undefined>(opensRegistering ? 'new' : undefined)
   const [lastResult, setLastResult] = useState<EntryResult>()
   const registerButton = useRef<HTMLButtonElement>(null)
   // A mensagem fala de hoje, então não vale mais se a tela atravessou a noite aberta.
@@ -31,13 +32,19 @@ export function MeasurePanel({ goal, measure, onGoalChange }: Props) {
 
   /** O formulário some com o foco dentro dele; sem isto, quem usa teclado voltaria ao topo da página. */
   function closeForm() {
-    flushSync(() => setRegistering(false))
+    flushSync(() => setOpenForm(undefined))
     registerButton.current?.focus()
   }
 
   function showResult(result: EntryResult) {
     setLastResult(result)
     onGoalChange(result.goal)
+    closeForm()
+  }
+
+  function showDeletion(changed: Goal) {
+    setLastResult(undefined)
+    onGoalChange(changed)
     closeForm()
   }
 
@@ -48,20 +55,27 @@ export function MeasurePanel({ goal, measure, onGoalChange }: Props) {
       <PaceChart goal={goal} measure={measure} />
 
       <p aria-live="polite">
-        {!registering && (
+        {!openForm && (
           <>
             <strong className={TONE_CLASS[message.tone]}>{message.lead}</strong> {message.rest}
           </>
         )}
       </p>
 
-      {registering ? (
-        <EntryForm goal={goal} measure={measure} onSaved={showResult} onCancel={closeForm} />
+      {openForm ? (
+        <EntryForm
+          goal={goal}
+          measure={measure}
+          entry={openForm === 'new' ? undefined : openForm}
+          onSaved={showResult}
+          onDeleted={showDeletion}
+          onCancel={closeForm}
+        />
       ) : (
         <>
-          <EntryHistory goal={goal} measure={measure} />
+          <EntryHistory goal={goal} measure={measure} onCorrect={setOpenForm} />
           {measure.pace.situation !== 'NOT_STARTED' && (
-            <button ref={registerButton} className="button mt-auto" onClick={() => setRegistering(true)}>
+            <button ref={registerButton} className="button mt-auto" onClick={() => setOpenForm('new')}>
               Registrar
             </button>
           )}
@@ -71,15 +85,24 @@ export function MeasurePanel({ goal, measure, onGoalChange }: Props) {
   )
 }
 
-function EntryHistory({ goal, measure }: { goal: Goal; measure: Measure }) {
+type EntryHistoryProps = { goal: Goal; measure: Measure; onCorrect: (entry: Entry) => void }
+
+function EntryHistory({ goal, measure, onCorrect }: EntryHistoryProps) {
   const [showAll, setShowAll] = useState(false)
+  const table = useRef<HTMLTableElement>(null)
   const newestFirst = measure.entries.toReversed()
   if (newestFirst.length === 0) return null
   const visibleEntries = showAll ? newestFirst : newestFirst.slice(0, RECENT_ENTRIES)
 
+  /** O botão tocado some, então o foco vai para o primeiro registro que apareceu. */
+  function showAllEntries() {
+    flushSync(() => setShowAll(true))
+    table.current?.querySelectorAll('button')[RECENT_ENTRIES].focus()
+  }
+
   return (
     <div className="mt-4 mb-6">
-      <table className="w-full text-sm">
+      <table ref={table} className="w-full text-sm">
         <caption className="sr-only">Registros</caption>
         <thead className="sr-only">
           <tr>
@@ -90,8 +113,17 @@ function EntryHistory({ goal, measure }: { goal: Goal; measure: Measure }) {
         </thead>
         <tbody>
           {visibleEntries.map((entry) => (
-            <tr key={entry.date} className="border-t border-line align-baseline text-muted">
-              <td className="py-2 pr-5 whitespace-nowrap">{formatShortDay(entry.date, goal.today)}</td>
+            <tr key={entry.date} className="relative border-t border-line align-baseline text-muted">
+              <td className="py-2 pr-5 whitespace-nowrap">
+                {/* O ::after estende a área de toque à linha inteira. */}
+                <button
+                  className="link font-normal after:absolute after:inset-0"
+                  aria-label={`Corrigir registro de ${formatShortDay(entry.date, goal.today)}`}
+                  onClick={() => onCorrect(entry)}
+                >
+                  {formatShortDay(entry.date, goal.today)}
+                </button>
+              </td>
               <td className="py-2 pr-5 font-bold whitespace-nowrap text-ink">{formatValue(entry.value, measure.unit)}</td>
               <td className="w-full py-2 wrap-anywhere">{entry.note}</td>
             </tr>
@@ -99,7 +131,7 @@ function EntryHistory({ goal, measure }: { goal: Goal; measure: Measure }) {
         </tbody>
       </table>
       {!showAll && newestFirst.length > RECENT_ENTRIES && (
-        <button className="link mt-2 text-sm" onClick={() => setShowAll(true)}>
+        <button className="link mt-2 text-sm" onClick={showAllEntries}>
           Ver todos os {newestFirst.length} registros
         </button>
       )}

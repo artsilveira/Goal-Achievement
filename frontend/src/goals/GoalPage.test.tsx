@@ -193,6 +193,97 @@ test('mostra os 3 últimos registros, e todos a pedido', async () => {
   await user.click(screen.getByRole('button', { name: 'Ver todos os 4 registros' }))
 
   expect(screen.getByText('1º fev')).toBeTruthy()
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Corrigir registro de 1º fev' }))
+})
+
+const withNote = benchPress({ entries: [{ date: '2027-06-12', value: 33, note: 'bom treino' }] }).goal
+
+async function openCorrection() {
+  const user = openGoal(withNote)
+  await user.click(await screen.findByRole('button', { name: 'Corrigir registro de 12 jun' }))
+  return user
+}
+
+const registerButton = () => screen.getByRole('button', { name: 'Registrar' })
+
+test('tocar em um registro abre a correção daquele dia', async () => {
+  const user = await openCorrection()
+  expect(screen.getByRole('heading', { name: 'Registro de 12 de junho' })).toBeTruthy()
+  expect(screen.getByLabelText<HTMLInputElement>('Observação, se quiser').value).toBe('bom treino')
+  expect(screen.queryByLabelText('Data')).toBeNull()
+  expect(screen.queryByText(/substitui/)).toBeNull()
+  const value = screen.getByLabelText('Carga de cada lado, em kg')
+  await user.clear(value)
+  await user.type(value, '32,5')
+  requestMock.mockResolvedValueOnce({ goal: benchPress({ pace: { current: 32.5 } }).goal, change: null })
+
+  await user.click(screen.getByRole('button', { name: 'Salvar' }))
+
+  expect(await screen.findByRole('heading', { name: /^32,5 kg/ })).toBeTruthy()
+  expect(requestMock).toHaveBeenLastCalledWith('/api/measures/1/entries/2027-06-12', {
+    method: 'PUT',
+    json: { value: 32.5, note: 'bom treino' },
+  })
+  expect(document.activeElement).toBe(registerButton())
+})
+
+test('excluir um registro pede confirmação e recalcula a meta', async () => {
+  const user = await openCorrection()
+  await user.click(screen.getByRole('button', { name: 'Excluir registro' }))
+  const question = 'Isto apaga o registro de 12 de junho. Não dá para desfazer.'
+  expect(document.activeElement).toBe(screen.getByRole('group', { name: question }))
+  await user.click(screen.getByRole('button', { name: 'Voltar' }))
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Excluir registro' }))
+  expect(requestMock).toHaveBeenCalledOnce()
+
+  await user.click(screen.getByRole('button', { name: 'Excluir registro' }))
+  requestMock.mockResolvedValueOnce(benchPress({ entries: [], pace: { current: 30 } }).goal)
+  await user.click(screen.getByRole('button', { name: 'Excluir' }))
+
+  expect(await screen.findByRole('heading', { name: /^30 kg/ })).toBeTruthy()
+  expect(requestMock).toHaveBeenLastCalledWith('/api/measures/1/entries/2027-06-12', { method: 'DELETE' })
+  expect(screen.queryByRole('table')).toBeNull()
+  expect(document.activeElement).toBe(registerButton())
+})
+
+test('excluir o registro de hoje tira da tela a resposta que ele deu', async () => {
+  const user = openGoal(benchPress().goal)
+  await user.click(await screen.findByRole('button', { name: 'Registrar' }))
+  requestMock.mockResolvedValueOnce({
+    goal: afterEntry,
+    change: { kind: 'IMPROVED', amount: 1, previousCurrent: 33, previousSituation: 'BEHIND' },
+  })
+  await user.click(registerButton())
+  await screen.findByText('Subiu 1 kg.')
+
+  await user.click(screen.getByRole('button', { name: 'Corrigir registro de hoje' }))
+  await user.click(screen.getByRole('button', { name: 'Excluir registro' }))
+  requestMock.mockResolvedValueOnce(benchPress().goal)
+  await user.click(screen.getByRole('button', { name: 'Excluir' }))
+
+  expect(await screen.findByText('1,5 kg atrás do ritmo.')).toBeTruthy()
+})
+
+test('cancelar a correção não muda nada, e registrar de novo abre no dia de hoje', async () => {
+  const user = await openCorrection()
+
+  await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+
+  expect(document.activeElement).toBe(registerButton())
+  expect(requestMock).toHaveBeenCalledOnce()
+  await user.click(registerButton())
+  expect(screen.getByLabelText<HTMLInputElement>('Data').value).toBe('2027-06-15')
+})
+
+test('falha ao excluir um registro mantém a tela aberta', async () => {
+  const user = await openCorrection()
+  await user.click(screen.getByRole('button', { name: 'Excluir registro' }))
+  requestMock.mockRejectedValueOnce(new ApiError(0, 'Sem conexão. Confira a internet e tente de novo.'))
+
+  await user.click(screen.getByRole('button', { name: 'Excluir' }))
+
+  expect((await screen.findByRole('alert')).textContent).toContain('Sem conexão.')
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Excluir' }).disabled).toBe(false)
 })
 
 test('com várias medidas, cada uma abre a própria tela', async () => {
