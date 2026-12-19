@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { Link, MemoryRouter, Outlet, Route, Routes, useNavigate, type InitialEntry } from 'react-router'
@@ -204,6 +204,12 @@ async function openCorrection() {
   return user
 }
 
+async function confirmDeletion(user: ReturnType<typeof userEvent.setup>) {
+  const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Excluir' })
+  await waitFor(() => expect(button.disabled).toBe(false), { timeout: 1500 })
+  await user.click(button)
+}
+
 const registerButton = () => screen.getByRole('button', { name: 'Registrar' })
 
 test('tocar em um registro abre a correção daquele dia', async () => {
@@ -238,7 +244,7 @@ test('excluir um registro pede confirmação e recalcula a meta', async () => {
 
   await user.click(screen.getByRole('button', { name: 'Excluir registro' }))
   requestMock.mockResolvedValueOnce(benchPress({ entries: [], pace: { current: 30 } }).goal)
-  await user.click(screen.getByRole('button', { name: 'Excluir' }))
+  await confirmDeletion(user)
 
   expect(await screen.findByRole('heading', { name: /^30 kg/ })).toBeTruthy()
   expect(requestMock).toHaveBeenLastCalledWith('/api/measures/1/entries/2027-06-12', { method: 'DELETE' })
@@ -259,7 +265,7 @@ test('excluir o registro de hoje tira da tela a resposta que ele deu', async () 
   await user.click(screen.getByRole('button', { name: 'Corrigir registro de hoje' }))
   await user.click(screen.getByRole('button', { name: 'Excluir registro' }))
   requestMock.mockResolvedValueOnce(benchPress().goal)
-  await user.click(screen.getByRole('button', { name: 'Excluir' }))
+  await confirmDeletion(user)
 
   expect(await screen.findByText('1,5 kg atrás do ritmo.')).toBeTruthy()
 })
@@ -280,7 +286,7 @@ test('falha ao excluir um registro mantém a tela aberta', async () => {
   await user.click(screen.getByRole('button', { name: 'Excluir registro' }))
   requestMock.mockRejectedValueOnce(new ApiError(0, 'Sem conexão. Confira a internet e tente de novo.'))
 
-  await user.click(screen.getByRole('button', { name: 'Excluir' }))
+  await confirmDeletion(user)
 
   expect((await screen.findByRole('alert')).textContent).toContain('Sem conexão.')
   expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Excluir' }).disabled).toBe(false)

@@ -133,7 +133,7 @@ function EditGoalForm({ goal }: { goal: Goal }) {
           />
         </label>
         <p className="mt-1.5 text-sm text-muted">
-          Começa em {formatDay(goal.startDate, goal.today)}, e o início não muda.
+          O início, {formatDay(goal.startDate, goal.today)}, não muda.
         </p>
       </div>
 

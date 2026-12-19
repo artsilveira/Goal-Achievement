@@ -45,6 +45,12 @@ async function openEdit(goal: Goal) {
 
 const field = (name: string) => screen.getByLabelText<HTMLInputElement>(name)
 const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name })
+/** O botão que apaga só aceita depois da pausa contra toque duplo. */
+async function confirm(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await waitFor(() => expect(button(name).disabled).toBe(false), { timeout: 1500 })
+  await user.click(button(name))
+}
+
 const sent = () => requestMock.mock.calls[1]
 
 const entriesOf = (count: number) =>
@@ -68,7 +74,7 @@ test('abre com os valores da meta, sem poder mudar o início nem o tipo', async 
   expect(field('Prazo').value).toBe('2027-12-31')
   expect([field('O que você vai medir').value, field('Unidade, se tiver').value]).toEqual(['Carga de cada lado', 'kg'])
   expect([field('Partida').value, field('Alvo').value]).toEqual(['31,25', '40'])
-  expect(screen.getByText('Começa em 1º de janeiro, e o início não muda.')).toBeTruthy()
+  expect(screen.getByText('O início, 1º de janeiro, não muda.')).toBeTruthy()
   expect(screen.queryByLabelText('Início')).toBeNull()
   expect(screen.queryByRole('radio')).toBeNull()
 })
@@ -190,7 +196,7 @@ test.each([
 
   requestMock.mockResolvedValueOnce(goal())
   await user.click(button('Salvar'))
-  await user.click(button('Apagar e salvar'))
+  await confirm(user, 'Apagar e salvar')
   expect(await screen.findByText('tela da meta')).toBeTruthy()
   expect(sent()[1]!.method).toBe('PUT')
 })
@@ -206,6 +212,16 @@ test.each([
   await user.click(button('Salvar'))
 
   expect(await screen.findByText('tela da meta')).toBeTruthy()
+})
+
+test('um toque duplo em Salvar não confirma a exclusão', async () => {
+  const user = await openEdit(english())
+  await user.click(button('Remover medida 1'))
+
+  await user.click(button('Salvar'))
+  await user.click(button('Apagar e salvar'))
+
+  expect(requestMock).toHaveBeenCalledOnce()
 })
 
 test('mexer no formulário fecha a confirmação', async () => {
@@ -243,7 +259,7 @@ test('excluir a meta pede confirmação e abre o ano', async () => {
 
   requestMock.mockResolvedValueOnce(undefined)
   await user.click(button('Excluir meta'))
-  await user.click(button('Excluir'))
+  await confirm(user, 'Excluir')
 
   expect(await screen.findByText('tela do ano')).toBeTruthy()
   expect(sent()).toEqual(['/api/goals/1', { method: 'DELETE' }])

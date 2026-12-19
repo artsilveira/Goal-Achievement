@@ -5,13 +5,12 @@ import { formatShortDay, formatSteps } from '../format.ts'
 import { stepsHeadline, stepsMessage } from '../messages.ts'
 import type { Goal, Step } from '../types.ts'
 import { ChangeDeadlineLink } from './ChangeDeadlineLink.tsx'
+import { DOUBLE_TAP_PAUSE } from './Confirmation.tsx'
 import { TONE_CLASS } from './MeasurePanel.tsx'
 import { useFailure } from './useFailure.ts'
 
 const RECENT_COMPLETED = 3
 const MANY_STEPS = 20
-/** Depois de concluir, o mesmo botão já aponta para outra etapa, e um toque duplo concluiria as duas. */
-const DOUBLE_TAP_PAUSE = 600
 
 type Props = { goal: Goal; onGoalChange: (goal: Goal) => void }
 
@@ -30,6 +29,7 @@ export function StepsPanel({ goal, onGoalChange }: Props) {
       onGoalChange(await request<Goal>(`/api/steps/${step.id}/completion`, { method }))
       // A linha tocada muda de lugar, e o foco se perderia com ela.
       heading.current?.focus({ preventScroll: true })
+      // O mesmo botão já aponta para outra etapa, e um toque duplo concluiria as duas.
       setTimeout(() => setBusy(false), DOUBLE_TAP_PAUSE)
     } catch (failure) {
       fail(failure)
