@@ -158,10 +158,10 @@ As condições 2 a 4 valem só para metas de número. Em etapas: "2 semanas adia
  [ Registrar progresso ]
 ```
 
-- O eixo vertical é o ano atual, de janeiro embaixo a dezembro em cima, com uma linha horizontal em hoje.
-- Cada medida, ou meta de etapas, é uma coluna. A coluna ocupa do início ao prazo da meta no eixo e é preenchida até a **data equivalente** ao progresso. Por isso metas com prazos diferentes cabem na mesma tela: uma meta de 2 anos só continua além do topo, e o rótulo diz "até 2028". **(escolha minha)**
+- O eixo vertical vai de 6 meses atrás, embaixo, a 6 meses à frente, em cima, com uma linha horizontal em hoje, sempre no meio. Os meses marcados são jan, abr, jul e out, com o ano quando não for o atual ("abr/27"). Era o ano de janeiro a dezembro, mas em dezembro uma meta nova virava um traço no topo e a tela ficava vazia. **(escolha do usuário)**
+- Cada medida, ou meta de etapas, é uma coluna. A coluna ocupa do início ao prazo da meta no eixo e é preenchida até a **data equivalente** ao progresso. Por isso metas com prazos diferentes cabem na mesma tela: uma meta que termina depois da janela só continua além do topo, e o rótulo diz até quando ("até dez", "até jun/28"). **(escolha minha)**
 - Coluna verde: no ritmo, adiante ou batida. Vermelha: atrás ou encerrada.
-- As colunas mostram as metas cujo período toca o ano atual. As abas mostram também as que ainda vão começar e as encerradas há até 90 dias, para dar tempo de ver o resultado ou mudar o prazo. **(escolha minha)**
+- As colunas mostram as metas cujo período toca a janela de 6 meses para cada lado. As abas mostram também as que ainda vão começar e as encerradas há até 90 dias, para dar tempo de ver o resultado ou mudar o prazo. **(escolha minha)**
 - Com muitas metas, as colunas e as abas rolam na horizontal.
 - Progresso abaixo da partida deixa a coluna vazia, e acima do alvo deixa a coluna cheia.
 - A frase de destaque fala da medida mais atrasada. Se nenhuma estiver atrás: "Tudo no ritmo."

@@ -74,13 +74,14 @@ test('o ano acompanha uma meta que mudou em outro aparelho', async () => {
   expect(screen.getByRole('link', { name: /^Supino: 35 kg/ })).toBeTruthy()
 })
 
-test('na virada do ano, voltar ao app mostra o ano novo', async () => {
+test('na virada do dia, voltar ao app anda a janela de 6 meses', async () => {
+  // Em 31/12/2027 a janela começa em 1º/07/2027; em 1º/01/2028, um dia depois.
   const goalsOn = (today: string) => [
     benchPress({}, { today }).goal,
-    benchPress({}, { id: 2, name: 'Corrida', today, startDate: '2027-07-01', deadline: '2028-06-30' }).goal,
+    benchPress({}, { id: 2, name: 'Corrida', today, startDate: '2027-03-01', deadline: '2027-07-01' }).goal,
   ]
   openApp(goalsOn('2027-12-31'))
-  await screen.findByText('até 2028')
+  await screen.findAllByTestId('column')
   expect(screen.getAllByTestId('column')).toHaveLength(2)
   vi.useFakeTimers({ now: new Date('2028-01-01T12:00:00Z'), toFake: ['Date'] })
   requestMock.mockResolvedValueOnce(goalsOn('2028-01-01'))
@@ -88,7 +89,6 @@ test('na virada do ano, voltar ao app mostra o ano novo', async () => {
   await comeBackToApp()
 
   expect(screen.getAllByTestId('column')).toHaveLength(1)
-  expect(screen.queryByText('até 2028')).toBeNull()
   expect(screen.getByRole('link', { name: 'Supino' })).toBeTruthy()
 })
 

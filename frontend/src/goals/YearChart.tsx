@@ -3,9 +3,9 @@ import { formatShortDay } from '../format.ts'
 import { describeGoal } from '../messages.ts'
 import type { GoalSummary } from '../types.ts'
 import { columnsOf, type GoalColumn } from './goalColumns.ts'
-import { axisMonths, yearColumn, yearPosition } from './yearGeometry.ts'
+import { axisMonths, endsAfterWindow, windowLabel, yearColumn, yearPosition } from './yearGeometry.ts'
 
-/** O ano de baixo para cima, com uma coluna por medida ou meta de etapas. Recebe só metas que passam por este ano. */
+/** Seis meses antes e seis depois de hoje, de baixo para cima, com uma coluna por medida ou meta de etapas. Recebe só metas que passam por essa janela. */
 export function YearChart({ goals }: { goals: GoalSummary[] }) {
   const { today } = goals[0]
   // Larguras fixas, e não pelo texto: três metas cabem em 320px, e a partir daí a faixa rola.
@@ -90,9 +90,8 @@ function Column({ goal, column }: { goal: GoalSummary; column: GoalColumn }) {
   )
 }
 
-function topLabel({ deadline, today }: GoalSummary, columns: GoalColumn[]) {
-  const lastYear = deadline.slice(0, 4)
-  if (lastYear !== today.slice(0, 4)) return `até ${lastYear}`
+function topLabel(goal: GoalSummary, columns: GoalColumn[]) {
+  if (endsAfterWindow(goal)) return `até ${windowLabel(goal.deadline, goal.today)}`
   const targets = new Set(columns.map(({ target }) => target))
   return targets.size === 1 ? [...targets][0] : `${columns.length} medidas`
 }
