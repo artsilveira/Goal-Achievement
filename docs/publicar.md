@@ -21,14 +21,16 @@ Cada envio para a branch `main` no GitHub publica a versão nova sozinho. Rode o
    ```
 
 4. Em **Connect**, desligue **Connection pooling**. Anote o endereço do servidor, no formato `ep-...neon.tech`, e o usuário administrador que aparece ali, como `neondb_owner`. O app já controla as próprias conexões, e a criação das tabelas pede conexão direta.
-5. Gere no seu gerenciador de senhas uma senha longa, só com letras e números, para o usuário `metas`. Defina essa senha pelo terminal, com o Docker aberto, e não pelo SQL Editor, que guardaria a senha no histórico. Primeiro o comando pede a senha do administrador; depois, `\password metas` pede a nova senha duas vezes e envia ao Neon só uma versão embaralhada dela:
+5. Gere no seu gerenciador de senhas uma senha longa, só com letras e números, para o usuário `metas`. Defina essa senha pelo terminal, com o Docker aberto, e não pelo SQL Editor, que guardaria a senha no histórico. O comando pede a senha do administrador, que aparece em **Connect** com **Parameters only** e **Show password**:
 
    ```powershell
    docker run --rm -it postgres:18 psql "host=HOST_DO_NEON dbname=neondb user=USUARIO_ADMINISTRADOR sslmode=require channel_binding=require"
    ```
 
+   Depois rode o comando abaixo, trocando `SUA_SENHA` pela senha nova. A resposta certa é `ALTER ROLE`. O histórico do terminal some quando o contêiner fecha. O `\password` do psql não serve aqui: ele envia a senha já embaralhada, e o Neon só aceita a senha em texto.
+
    ```
-   \password metas
+   ALTER ROLE metas PASSWORD 'SUA_SENHA';
    \q
    ```
 
