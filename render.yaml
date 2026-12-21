@@ -1,0 +1,18 @@
+# Configuração lida pelo Render (New → Blueprint). O passo a passo está em docs/publicar.md.
+services:
+  - type: web
+    name: metas
+    runtime: docker
+    # Sem esta linha, o Render usaria um plano pago.
+    plan: free
+    region: virginia
+    branch: main
+    healthCheckPath: /
+    # Os valores são preenchidos no painel do Render e não vão para o GitHub.
+    envVars:
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false

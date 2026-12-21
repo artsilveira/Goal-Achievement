@@ -4,7 +4,7 @@ App para acompanhar metas de número, como carga no supino ou nota em provas de 
 
 - `backend/`: API em Java com Spring Boot e PostgreSQL.
 - `frontend/`: telas em React com TypeScript.
-- `docs/`: documento do projeto.
+- `docs/`: documento do projeto e guia de publicação.
 
 ## Requisitos
 
@@ -65,3 +65,7 @@ O `.jar` não sobe o PostgreSQL. Informe o banco por variáveis de ambiente ante
 | `SPRING_DATASOURCE_PASSWORD` | a senha do seu banco |
 
 O app abre em http://localhost:8080.
+
+## Publicação
+
+O app roda no plano grátis do Render, em um contêiner Docker, com o banco no Neon. Cada envio para a `main` publica a versão nova. O passo a passo, a cópia de segurança e os limites estão em [docs/publicar.md](docs/publicar.md).

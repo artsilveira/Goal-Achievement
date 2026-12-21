@@ -235,6 +235,7 @@ A situação nunca depende só da cor: há sempre um texto ou a posição em rel
 ### Segurança
 
 - Sessão em cookie `HttpOnly`, proteção CSRF e senha guardada com hash, usando o que o Spring Security já oferece.
+- A sessão termina depois de 30 dias sem uso. No site publicado, os cookies só trafegam por HTTPS.
 - Limite de tentativas de login.
 - Toda consulta filtra pelo dono. Pedir a meta de outra pessoa responde como se ela não existisse.
 
@@ -252,12 +253,11 @@ A situação nunca depende só da cor: há sempre um texto ou a posição em rel
 | Notas de inglês | Registrar provas feitas fora; aplicar as provas no app | **Registrar.** Aplicar provas exige questões, áudio e correção, quase um segundo app. |
 | Tela inicial | Lista; uma meta por vez; subida do ano | **Subida do ano**, com cada meta em sua tela a um toque. Mostra o conjunto sem perder o detalhe. |
 | Visual | Neutro; Caderno; Anilhas; Altitude | **Neutro**, a preferência declarada depois de comparar os quatro. |
+| Hospedagem | Render grátis com Neon; Railway grátis; Fly.io com Neon; Google Cloud Run | **Render com Neon.** Não pede cartão e repete o caminho já usado no Habit Tracker. O preço é a espera de cerca de 30 segundos quando o app acorda, reduzida com um cache de inicialização do Java e um aviso na tela. Fly.io e Cloud Run pedem cartão; o Railway fica como alternativa se a espera incomodar. |
 
 ## 8. Em aberto
 
 **Para quem constrói decidir no plano:** versões exatas, formato das respostas da API, divisão em pacotes e componentes, como subir o PostgreSQL dos testes.
-
-**Para decidir na hora de publicar:** a hospedagem. Planos gratuitos podem demorar para acordar uma aplicação Spring parada.
 
 **Ordem sugerida:**
 
