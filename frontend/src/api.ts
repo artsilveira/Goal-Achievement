@@ -12,6 +12,9 @@ export class ApiError extends Error {
 type RequestOptions = { method?: string; json?: unknown; form?: Record<string, string> }
 
 const sessionListeners = new Set<() => void>()
+const slowListeners = new Set<(isSlow: boolean) => void>()
+const SLOW_AFTER_MS = 5_000
+let slowRequests = 0
 
 /** Chama o ouvinte quando a API recusa um pedido porque a sessão terminou. */
 export function onSessionExpired(listener: () => void) {
@@ -19,6 +22,20 @@ export function onSessionExpired(listener: () => void) {
   return () => {
     sessionListeners.delete(listener)
   }
+}
+
+/** Avisa quando algum pedido passa de 5 segundos sem resposta, e quando o último deles termina. */
+export function onSlowRequest(listener: (isSlow: boolean) => void) {
+  slowListeners.add(listener)
+  return () => {
+    slowListeners.delete(listener)
+  }
+}
+
+function changeSlowRequests(change: number) {
+  const wasSlow = slowRequests > 0
+  slowRequests += change
+  if (wasSlow !== slowRequests > 0) slowListeners.forEach((listener) => listener(slowRequests > 0))
 }
 
 export async function request<T>(path: string, { method = 'GET', json, form }: RequestOptions = {}): Promise<T> {
@@ -29,10 +46,18 @@ export async function request<T>(path: string, { method = 'GET', json, form }: R
   const body = json !== undefined ? JSON.stringify(json) : form && new URLSearchParams(form)
 
   let response: Response
+  let isSlow = false
+  const slowTimer = setTimeout(() => {
+    isSlow = true
+    changeSlowRequests(+1)
+  }, SLOW_AFTER_MS)
   try {
     response = await fetch(path, { method, headers, body })
   } catch {
     throw new ApiError(0, 'Sem conexão. Confira a internet e tente de novo.')
+  } finally {
+    clearTimeout(slowTimer)
+    if (isSlow) changeSlowRequests(-1)
   }
 
   if (response.ok) {
