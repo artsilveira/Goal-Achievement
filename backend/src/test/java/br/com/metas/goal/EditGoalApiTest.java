@@ -131,7 +131,10 @@ class EditGoalApiTest extends GoalApiTestBase {
                 Arguments.of(measures("Supino", DEADLINE), "Escolha medidas ou etapas para a meta."),
                 Arguments.of(steps("Supino", step(null, "Curso")), "O tipo da meta não pode mudar."),
                 Arguments.of(measures("Supino", "2027-06-14", measure), "O novo prazo não pode já ter passado."),
-                Arguments.of(measures("Supino", "2099-12-31", measure), "Confira as datas: a meta passaria de 50 anos."));
+                Arguments.of(measures("Supino", "2099-12-31", measure), "Confira as datas: a meta passaria de 50 anos."),
+                Arguments.of(measures("Supino", DEADLINE, measure).replace("]}", "], \"removed\": ["
+                        + String.join(",", Collections.nCopies(56, "{\"id\": 1, \"history\": 0}")) + "]}"),
+                        "Confira os dados e tente de novo."));
     }
 
     @ParameterizedTest

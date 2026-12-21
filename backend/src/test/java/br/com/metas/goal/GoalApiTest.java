@@ -57,6 +57,9 @@ class GoalApiTest extends GoalApiTestBase {
                         "O nome da etapa pode ter até 40 caracteres."),
                 Arguments.of(goal("Supino", "2027-01-01", "2027-12-31",
                         Collections.nCopies(6, measure).toArray(String[]::new)), "A meta precisa ter de 1 a 5 medidas."),
+                Arguments.of(goal("Supino", "2027-01-01", "2027-12-31",
+                        Collections.nCopies(10_000, "{}").toArray(String[]::new)),
+                        "A meta precisa ter de 1 a 5 medidas. Digite o alvo. Digite o valor de partida. Dê um nome para a medida."),
                 Arguments.of(goal("Supino", "2027-01-01", "2027-12-31", measure("Carga", 40, 40)),
                         "O alvo precisa ser diferente da partida."),
                 Arguments.of(goal("Supino", "2027-01-01", "2027-01-28", measure),
@@ -72,6 +75,13 @@ class GoalApiTest extends GoalApiTestBase {
         postGoal(newUser(), json)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(detail));
+    }
+
+    @Test
+    void rejectsBodyOverTheSizeLimit() throws Exception {
+        postGoal(newUser(), goal("a".repeat(70_000), "2027-01-01", "2027-12-31", measure("Carga", 30, 40)))
+                .andExpect(status().isContentTooLarge())
+                .andExpect(jsonPath("$.detail").value("O envio passou do tamanho permitido."));
     }
 
     @Test

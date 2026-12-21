@@ -20,6 +20,9 @@ final class GoalDtos {
     /** Pega ano digitado pela metade, como 0027 no lugar de 2027. */
     private static final int MAX_YEARS = 50;
 
+    private static final int MAX_MEASURES = 5;
+    private static final int MAX_STEPS = 50;
+
     /** Pede uma letra, número, pontuação ou símbolo. Um texto colado pode ter só caracteres invisíveis. */
     private static final String VISIBLE = "(?s).*[\\p{L}\\p{N}\\p{P}\\p{S}].*";
 
@@ -40,18 +43,18 @@ final class GoalDtos {
             @NotNull(message = "Escolha o prazo.")
             LocalDate deadline,
 
-            @Size(max = 5, message = "A meta precisa ter de 1 a 5 medidas.")
+            @Size(max = MAX_MEASURES, message = "A meta precisa ter de 1 a 5 medidas.")
             List<@NotNull(message = "Confira as medidas.") @Valid NewMeasure> measures,
 
-            @Size(max = 50, message = "A meta pode ter até 50 etapas.")
+            @Size(max = MAX_STEPS, message = "A meta pode ter até 50 etapas.")
             List<@NotNull(message = "Dê um nome para cada etapa.")
                     @Pattern(regexp = VISIBLE, message = "Dê um nome para cada etapa.")
                     @Size(max = 40, message = "O nome da etapa pode ter até 40 caracteres.") String> steps) {
 
         NewGoal {
             name = strip(name);
-            measures = measures == null ? List.of() : measures;
-            steps = steps == null ? List.of() : steps.stream().map(GoalDtos::strip).toList();
+            measures = upToOneOverLimit(measures, MAX_MEASURES);
+            steps = upToOneOverLimit(steps, MAX_STEPS).stream().map(GoalDtos::strip).toList();
         }
 
         @AssertTrue(message = "Escolha medidas ou etapas para a meta.")
@@ -111,18 +114,20 @@ final class GoalDtos {
             @NotNull(message = "Escolha o prazo.")
             LocalDate deadline,
 
-            @Size(max = 5, message = "A meta precisa ter de 1 a 5 medidas.")
+            @Size(max = MAX_MEASURES, message = "A meta precisa ter de 1 a 5 medidas.")
             List<@NotNull(message = "Confira as medidas.") @Valid EditedMeasure> measures,
 
-            @Size(max = 50, message = "A meta pode ter até 50 etapas.")
+            @Size(max = MAX_STEPS, message = "A meta pode ter até 50 etapas.")
             List<@NotNull(message = "Confira as etapas.") @Valid EditedStep> steps,
 
+            // Só traz itens que a meta tinha, então nunca passa de todas as medidas e etapas possíveis.
+            @Size(max = MAX_MEASURES + MAX_STEPS, message = "Confira os dados e tente de novo.")
             List<RemovedItem> removed) {
 
         EditedGoal {
             name = strip(name);
-            measures = measures == null ? List.of() : measures;
-            steps = steps == null ? List.of() : steps;
+            measures = upToOneOverLimit(measures, MAX_MEASURES);
+            steps = upToOneOverLimit(steps, MAX_STEPS);
             removed = removed == null ? List.of() : removed;
         }
 
@@ -228,6 +233,14 @@ final class GoalDtos {
 
     private static String strip(String text) {
         return text == null ? null : text.strip();
+    }
+
+    /**
+     * Guarda até um item além do limite, o que já basta para o @Size recusar a lista. Assim a validação
+     * não confere, item por item, uma lista enorme enviada de propósito.
+     */
+    private static <T> List<T> upToOneOverLimit(List<T> items, int limit) {
+        return items == null ? List.of() : items.stream().limit(limit + 1L).toList();
     }
 
     /** Para textos opcionais: um campo deixado em branco vale como não preenchido. */
