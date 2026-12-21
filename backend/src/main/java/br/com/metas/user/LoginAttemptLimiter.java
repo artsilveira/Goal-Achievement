@@ -34,6 +34,12 @@ public class LoginAttemptLimiter {
         return attempts.count() <= MAX_ATTEMPTS;
     }
 
+    /** Devolve uma tentativa que não chegou a conferir a senha, como quando o banco está fora do ar. */
+    public void refund(String email) {
+        attemptsByEmail.computeIfPresent(email, (key, attempts) ->
+                attempts.count() > 1 ? new Attempts(attempts.count() - 1, attempts.last()) : null);
+    }
+
     public void clear(String email) {
         attemptsByEmail.remove(email);
     }

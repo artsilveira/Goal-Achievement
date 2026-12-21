@@ -41,7 +41,7 @@ public class SecurityConfig {
                         .failureHandler((request, response, exception) -> {
                             if (exception instanceof InternalAuthenticationServiceException) {
                                 // A senha nem chegou a ser conferida, então a tentativa não conta para o bloqueio.
-                                limiter.clear(AppUser.normalizeEmail(request.getParameter("email")));
+                                limiter.refund(AppUser.normalizeEmail(request.getParameter("email")));
                                 ProblemResponse.write(response, HttpStatus.SERVICE_UNAVAILABLE,
                                         "Não foi possível entrar agora. Tente de novo em instantes.");
                             } else {

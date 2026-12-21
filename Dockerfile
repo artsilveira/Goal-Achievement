@@ -31,6 +31,7 @@ RUN java -XX:AOTCacheOutput=app.aot -Dspring.context.exit=onRefresh \
     -Dspring.jpa.hibernate.ddl-auto=none \
     -Dspring.jpa.properties.hibernate.boot.allow_jdbc_metadata_access=false \
     -Dspring.jpa.database-platform=org.hibernate.dialect.PostgreSQLDialect \
-    -jar app.jar
+    -jar app.jar \
+    && rm -rf /tmp/*
 USER 10001
 ENTRYPOINT ["java", "-XX:AOTCache=app.aot", "-jar", "app.jar"]

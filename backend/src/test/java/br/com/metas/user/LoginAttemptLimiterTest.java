@@ -56,6 +56,25 @@ class LoginAttemptLimiterTest {
         assertThat(limiter.allowAttempt(EMAIL)).isFalse();
     }
 
+    @Test
+    void refundGivesBackOnlyOneAttempt() {
+        attempt(4);
+        limiter.refund(EMAIL);
+
+        attempt(2);
+
+        assertThat(limiter.allowAttempt(EMAIL)).isFalse();
+    }
+
+    @Test
+    void refundWithoutAttemptsChangesNothing() {
+        limiter.refund(EMAIL);
+
+        attempt(5);
+
+        assertThat(limiter.allowAttempt(EMAIL)).isFalse();
+    }
+
     private void attempt(int times) {
         for (int i = 0; i < times; i++) {
             assertThat(limiter.allowAttempt(EMAIL)).isTrue();

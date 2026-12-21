@@ -7,21 +7,30 @@ Cada envio para a branch `main` no GitHub publica a versão nova sozinho. Rode o
 ## 1. Banco no Neon
 
 1. Crie um projeto `metas`, com PostgreSQL 18, na região **AWS US East 1 (N. Virginia)**, no plano Free.
-2. Gere no seu gerenciador de senhas uma senha longa, só com letras e números.
-3. No **SQL Editor**, rode os dois comandos abaixo, trocando `SUA_SENHA`. O usuário `metas` não tem poder de administrador: ele só é dono do próprio banco.
+2. No **SQL Editor**, rode os dois comandos abaixo. Eles criam o usuário `metas`, ainda sem senha. Ele não tem poder de administrador: só será dono do próprio banco.
 
    ```sql
-   CREATE ROLE metas LOGIN PASSWORD 'SUA_SENHA';
+   CREATE ROLE metas LOGIN;
    GRANT metas TO CURRENT_USER;
    ```
 
-4. Depois rode este comando **sozinho**, porque criar banco não pode ir junto com outros comandos:
+3. Depois rode este comando **sozinho**, porque criar banco não pode ir junto com outros comandos:
 
    ```sql
    CREATE DATABASE metas OWNER metas;
    ```
 
-5. Em **Connect**, desligue **Connection pooling** e copie só o endereço do servidor, no formato `ep-...neon.tech`. O app já controla as próprias conexões, e a criação das tabelas pede conexão direta.
+4. Em **Connect**, desligue **Connection pooling**. Anote o endereço do servidor, no formato `ep-...neon.tech`, e o usuário administrador que aparece ali, como `neondb_owner`. O app já controla as próprias conexões, e a criação das tabelas pede conexão direta.
+5. Gere no seu gerenciador de senhas uma senha longa, só com letras e números, para o usuário `metas`. Defina essa senha pelo terminal, com o Docker aberto, e não pelo SQL Editor, que guardaria a senha no histórico. Primeiro o comando pede a senha do administrador; depois, `\password metas` pede a nova senha duas vezes e envia ao Neon só uma versão embaralhada dela:
+
+   ```powershell
+   docker run --rm -it postgres:18 psql "host=HOST_DO_NEON dbname=neondb user=USUARIO_ADMINISTRADOR sslmode=require channel_binding=require"
+   ```
+
+   ```
+   \password metas
+   \q
+   ```
 
 As tabelas são criadas pelo próprio app, quando ele inicia pela primeira vez.
 
@@ -35,7 +44,7 @@ As tabelas são criadas pelo próprio app, quando ele inicia pela primeira vez.
    |---|---|
    | `SPRING_DATASOURCE_URL` | `jdbc:postgresql://HOST_DO_NEON/metas?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory` |
    | `SPRING_DATASOURCE_USERNAME` | `metas` |
-   | `SPRING_DATASOURCE_PASSWORD` | a senha do passo 2 |
+   | `SPRING_DATASOURCE_PASSWORD` | a senha do usuário `metas` (passo 5) |
 
    `verify-full` confere o certificado do Neon, e a senha nunca trafega sem criptografia.
 
@@ -46,21 +55,22 @@ Nunca coloque a senha em commits, capturas de tela ou mensagens. Se precisar mos
 ## 3. Conferir
 
 - A página abre por HTTPS.
+- Nas ferramentas de desenvolvedor do navegador, depois de entrar: o cookie `SESSION` está marcado como `Secure`, e a resposta tem o cabeçalho `Strict-Transport-Security`. Se não estiverem, o app não percebeu que está atrás do HTTPS do Render.
 - Criar conta, criar uma meta, registrar progresso, fechar e abrir de novo: continua conectado.
 - Depois de uns 20 minutos sem uso, a primeira abertura demora. Nos testes com os mesmos limites do Render, o app levou cerca de 32 segundos para acordar.
 
 ## Cópia de segurança
 
-O Neon grátis só volta o banco até 6 horas atrás. Faça uma cópia de vez em quando, com o Docker aberto. O comando pede a senha e não a grava:
+O Neon grátis só volta o banco até 6 horas atrás. Faça uma cópia de vez em quando, com o Docker aberto. O comando pede a senha e não a grava, e cada cópia leva a data no nome, para uma cópia com defeito não apagar a anterior:
 
 ```powershell
-docker run --rm -it -v "${HOME}\Backups:/backup" postgres:18 pg_dump "host=HOST_DO_NEON dbname=metas user=metas sslmode=require" -Fc -f /backup/metas.dump
+docker run --rm -it -v "${HOME}\Backups:/backup" postgres:18 pg_dump "host=HOST_DO_NEON dbname=metas user=metas sslmode=require channel_binding=require" -Fc -f "/backup/metas-$(Get-Date -Format yyyy-MM-dd).dump"
 ```
 
-O arquivo fica em `Backups\metas.dump`, na sua pasta de usuário. Para restaurar em um banco vazio:
+O arquivo fica na pasta `Backups`, dentro da sua pasta de usuário. Para restaurar em um banco vazio, trocando `DATA` pela data da cópia:
 
 ```powershell
-docker run --rm -it -v "${HOME}\Backups:/backup" postgres:18 pg_restore --no-owner -d "host=HOST dbname=BANCO user=USUARIO sslmode=require" /backup/metas.dump
+docker run --rm -it -v "${HOME}\Backups:/backup" postgres:18 pg_restore --no-owner -d "host=HOST dbname=BANCO user=USUARIO sslmode=require channel_binding=require" /backup/metas-DATA.dump
 ```
 
 ## Limites dos planos grátis
