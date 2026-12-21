@@ -7,6 +7,7 @@ import br.com.metas.user.LoginRateLimitFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.InternalAuthenticationServiceException;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -37,8 +38,16 @@ public class SecurityConfig {
                             limiter.clear(authentication.getName());
                             response.setStatus(HttpStatus.NO_CONTENT.value());
                         })
-                        .failureHandler((request, response, exception) ->
-                                ProblemResponse.write(response, HttpStatus.UNAUTHORIZED, "Email ou senha incorretos.")))
+                        .failureHandler((request, response, exception) -> {
+                            if (exception instanceof InternalAuthenticationServiceException) {
+                                // A senha nem chegou a ser conferida, então a tentativa não conta para o bloqueio.
+                                limiter.clear(AppUser.normalizeEmail(request.getParameter("email")));
+                                ProblemResponse.write(response, HttpStatus.SERVICE_UNAVAILABLE,
+                                        "Não foi possível entrar agora. Tente de novo em instantes.");
+                            } else {
+                                ProblemResponse.write(response, HttpStatus.UNAUTHORIZED, "Email ou senha incorretos.");
+                            }
+                        }))
                 .logout(logout -> logout
                         .logoutUrl("/api/auth/logout")
                         .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))
