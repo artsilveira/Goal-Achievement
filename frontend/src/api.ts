@@ -35,7 +35,8 @@ export function onSlowRequest(listener: (isSlow: boolean) => void) {
 function changeSlowRequests(change: number) {
   const wasSlow = slowRequests > 0
   slowRequests += change
-  if (wasSlow !== slowRequests > 0) slowListeners.forEach((listener) => listener(slowRequests > 0))
+  const isSlow = slowRequests > 0
+  if (wasSlow !== isSlow) slowListeners.forEach((listener) => listener(isSlow))
 }
 
 export async function request<T>(path: string, { method = 'GET', json, form }: RequestOptions = {}): Promise<T> {
