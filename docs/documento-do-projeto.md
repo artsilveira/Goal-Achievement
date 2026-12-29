@@ -41,6 +41,7 @@ O segundo motivo do projeto é ganhar experiência com Spring Boot construindo a
 | **Medida** | Só em metas de número. Nome, unidade, valor de partida e alvo. Uma meta tem de 1 a 5 medidas. |
 | **Registro** | Valor de uma medida em uma data, com observação opcional de até 80 caracteres. |
 | **Etapa** | Só em metas de etapas. Nome, ordem e data de conclusão, vazia enquanto não for concluída. |
+| **Dia feito** | Dia em que a pessoa se dedicou à meta. Pode ser marcado à mão ou vir de um registro ou etapa concluída. |
 
 Como as três metas de origem ficam:
 
@@ -54,6 +55,7 @@ Regras:
 - Há no máximo **um registro por medida por dia**. Registrar de novo no mesmo dia substitui o valor e a observação.
 - Aceita-se registro com data passada, entre o início da meta e hoje. Datas futuras são recusadas.
 - Registros podem ser corrigidos e excluídos, tocando neles na lista. A correção muda o valor e a observação; para mudar o dia, é excluir e registrar de novo. Uma etapa é concluída com a data de hoje e pode ser reaberta.
+- Um dia marcado à mão não tem valor e não muda o ritmo. Vale para qualquer tipo de meta, do início até hoje.
 - O início pode ser no passado ou no futuro. Antes do início, a meta mostra "Começa em 1º de janeiro" e não aceita registros.
 - "Hoje" é sempre calculado no fuso `America/Sao_Paulo`. **(escolha minha)**
 
@@ -182,6 +184,17 @@ O título aponta a medida mais atrasada: "Gramática está segurando esta meta."
 ### Meta de etapas
 
 Barra dividida em etapas com a marca de hoje, feedback e a lista: próximas primeiro, concluídas depois com a data. O botão conclui a próxima etapa, e qualquer outra pode ser concluída pela lista.
+
+### Frequência
+
+Responde a duas perguntas que o ritmo não responde: "eu li hoje?" e "eu faço isso com frequência?". Fica em uma aba ao lado do Ano e mostra as metas em andamento, uma abaixo da outra. **(pedido do usuário; os detalhes são escolha minha)**
+
+- Existe porque progresso e frequência são coisas diferentes. Quem lê todo dia conclui um livro por mês, e só com os registros o quadro ficaria quase vazio.
+- Uma frase diz se hoje já foi, qual foi a última vez e quantos dos últimos 28 dias foram feitos, com a média por semana. Meta mais nova conta desde o início.
+- Os últimos 7 dias são botões: um toque marca, outro desmarca. Assim dá para corrigir o que se esqueceu de marcar ontem. Dia com registro ou etapa concluída já vem feito e só muda na tela da meta.
+- O quadro mostra 26 semanas, de domingo a sábado, e é só para olhar. Um ano não caberia no celular.
+- O verde é um só, sem tons: o dia foi feito ou não foi. Dias antes do início da meta aparecem só com contorno, porque não são falta.
+- Não há sequência de dias seguidos nem vermelho. Perder uma sequência longa por um dia ruim desanima, o que a seção 1 quer evitar.
 
 ### Registrar
 

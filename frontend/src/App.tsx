@@ -3,6 +3,7 @@ import { HashRouter, Navigate, Route, Routes } from 'react-router'
 import { currentUser, logout, onSessionExpired } from './api.ts'
 import { AuthPage } from './auth/AuthPage.tsx'
 import { EditGoalPage } from './goals/EditGoalPage.tsx'
+import { FrequencyPage } from './goals/FrequencyPage.tsx'
 import { GoalPage } from './goals/GoalPage.tsx'
 import { GoalsLayout } from './goals/GoalsLayout.tsx'
 import { NewGoalPage } from './goals/NewGoalPage.tsx'
@@ -74,6 +75,7 @@ export function App() {
       <Routes>
         <Route path="/metas" element={<GoalsLayout onLeave={leave} />}>
           <Route index element={<YearPage />} />
+          <Route path="frequencia" element={<FrequencyPage />} />
           <Route path="nova" element={<NewGoalPage />} />
           <Route path="registrar" element={<RegisterPage />} />
           <Route path=":goalId" element={<GoalPage />} />

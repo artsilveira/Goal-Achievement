@@ -33,7 +33,7 @@ async function openTabs(hash: string) {
 test.each(['', '#/entrar'])('o app abre na aba Ano, partindo de "%s"', async (hash) => {
   const { names, open } = await openTabs(hash)
 
-  expect(names).toEqual(['Ano', 'Supino', 'Inglês', 'Nova meta'])
+  expect(names).toEqual(['Ano', 'Frequência', 'Supino', 'Inglês', 'Nova meta'])
   expect(open).toEqual(['Ano'])
   expect(screen.getByRole('heading', { name: /ainda está em/ })).toBeTruthy()
 })

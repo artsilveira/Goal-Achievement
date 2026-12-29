@@ -1,12 +1,13 @@
 import { formatCalculated, formatDay, formatMonth, formatSteps, formatValue } from './format.ts'
 import { columnsOf, valueToShow, type GoalColumn } from './goals/goalColumns.ts'
-import type { Change, Goal, GoalSummary, Measure, Situation } from './types.ts'
+import type { Change, Goal, GoalFrequency, GoalSummary, Measure, Situation } from './types.ts'
 
 /** Vermelho (late) indica atraso em relação ao ritmo, nunca um dia ruim. */
 export type Message = { tone: 'good' | 'late' | 'calm'; lead: string; rest: string }
 
 const DAY_IN_MS = 86_400_000
 const DAYS_PER_MONTH = 30.44
+const FREQUENCY_DAYS = 28
 
 export function headline(goal: Goal, measure: Measure): string {
   const { pace, targetValue, unit } = measure
@@ -203,6 +204,38 @@ export function yearMessage(goals: GoalSummary[]): { lead: string; rest: string 
     lead: 'Nenhuma meta em andamento.',
     rest: next ? `${next.name} começa em ${formatDay(next.startDate, next.today)}.` : '',
   }
+}
+
+/** Diz se hoje já foi e com que frequência. Falhar um dia não é atraso, então nada aqui fica vermelho. */
+export function frequencyMessage(frequency: GoalFrequency): Message {
+  const { today, markedDays, registeredDays } = frequency
+  const doneDays = [...new Set([...markedDays, ...registeredDays])].sort()
+  const lastDone = doneDays.at(-1)
+  const recent = recentFrequency(frequency, doneDays)
+  if (lastDone === today) return { tone: 'good', lead: 'Feito hoje.', rest: recent }
+
+  const lastTime = lastDone ? `A última vez foi ${timeAgo(daysBetween(lastDone, today))}. ` : ''
+  return { tone: 'calm', lead: 'Hoje ainda não.', rest: `${lastTime}${recent}` }
+}
+
+/** Conta as últimas 4 semanas ou, em meta mais nova, desde o início. No primeiro dia não há o que contar. */
+function recentFrequency({ startDate, today }: GoalFrequency, doneDays: string[]) {
+  const daysSinceStart = daysBetween(startDate, today) + 1
+  if (daysSinceStart === 1) return ''
+  const days = Math.min(FREQUENCY_DAYS, daysSinceStart)
+  const period = `${daysSinceStart < FREQUENCY_DAYS ? 'primeiros' : 'últimos'} ${days} dias`
+  const done = doneDays.filter((day) => daysBetween(day, today) < days).length
+  if (done === 0) return `Nenhum dos ${period}.`
+  if (done === days) return `Todos os ${period}.`
+  if (days < 7) return `${done} dos ${period}.`
+
+  const perWeek = (done / days) * 7
+  const average = perWeek < 1 ? 'menos de 1' : `cerca de ${Math.round(perWeek)}`
+  return `${done} dos ${period}, ${average} por semana.`
+}
+
+function timeAgo(days: number) {
+  return days === 1 ? 'ontem' : `há ${duration(days)}`
 }
 
 const SITUATION_TEXT: Record<Situation, string> = {

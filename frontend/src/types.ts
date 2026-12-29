@@ -64,6 +64,17 @@ export type Goal = {
   steps: Step[]
 }
 
+/** Dias dedicados a uma meta em andamento, em ordem. O mesmo dia pode estar nas duas listas. */
+export type GoalFrequency = {
+  id: number
+  name: string
+  startDate: string
+  today: string
+  markedDays: string[]
+  /** De registros e etapas concluídas. Só mudam na tela da meta. */
+  registeredDays: string[]
+}
+
 /** O que a lista de metas traz. Uma Goal inteira também serve como GoalSummary. */
 export type MeasureSummary = Omit<Measure, 'startValue' | 'entries'>
 export type GoalSummary = Omit<Goal, 'measures' | 'steps'> & { measures: MeasureSummary[] }

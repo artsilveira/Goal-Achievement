@@ -2,6 +2,8 @@ const valueFormat = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2, s
 const calculatedFormat = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1, signDisplay: 'negative' })
 const monthFormat = new Intl.DateTimeFormat('pt-BR', { month: 'long', timeZone: 'UTC' })
 const shortMonthFormat = new Intl.DateTimeFormat('pt-BR', { month: 'short', timeZone: 'UTC' })
+const weekdayFormat = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', timeZone: 'UTC' })
+const shortWeekdayFormat = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', timeZone: 'UTC' })
 
 const DAY = 86_400_000
 
@@ -59,6 +61,14 @@ export function formatMonth(date: string, today: string) {
   const month = monthFormat.format(new Date(date))
   const year = date.slice(0, 4)
   return year === today.slice(0, 4) ? month : `${month} de ${year}`
+}
+
+export function formatWeekday(date: string) {
+  return weekdayFormat.format(new Date(date))
+}
+
+export function formatShortWeekday(date: string) {
+  return shortWeekdayFormat.format(new Date(date)).replace('.', '')
 }
 
 /** Em AAAA-MM-DD, no mesmo fuso que a API usa. Nas metas já criadas, vale o "today" que vem dela. */

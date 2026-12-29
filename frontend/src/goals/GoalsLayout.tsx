@@ -81,6 +81,9 @@ export function GoalsLayout({ onLeave }: { onLeave: () => void }) {
           <NavLink className="tab" to="/metas" end>
             Ano
           </NavLink>
+          <NavLink className="tab" to="/metas/frequencia">
+            Frequência
+          </NavLink>
           {goals.map((goal) => (
             <NavLink key={goal.id} className="tab" to={`/metas/${goal.id}`}>
               {goal.name}
