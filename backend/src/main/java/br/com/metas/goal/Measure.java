@@ -72,6 +72,10 @@ class Measure {
         return id;
     }
 
+    Goal getGoal() {
+        return goal;
+    }
+
     String getName() {
         return name;
     }

@@ -223,6 +223,13 @@ final class GoalDtos {
     /** A mudança é null quando o registro é de um dia passado. */
     record EntryResult(GoalView goal, Change change) {}
 
+    /**
+     * Dias dedicados à meta, em ordem. Os de registro ou etapa concluída vêm à parte, porque só se desfazem
+     * na tela da meta. O mesmo dia pode estar nas duas listas.
+     */
+    record GoalFrequency(long id, String name, LocalDate startDate, LocalDate today,
+            List<LocalDate> markedDays, List<LocalDate> registeredDays) {}
+
     static boolean isTooShort(LocalDate startDate, LocalDate deadline) {
         return deadline.isBefore(startDate.plusDays(MIN_DAYS));
     }

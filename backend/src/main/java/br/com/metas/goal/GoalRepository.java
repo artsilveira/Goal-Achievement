@@ -22,6 +22,10 @@ interface GoalRepository extends JpaRepository<Goal, Long> {
     List<Goal> findByUserEmailAndDeadlineGreaterThanEqualOrderById(String email, LocalDate deadline);
 
     @EntityGraph(attributePaths = "measures")
+    List<Goal> findByUserEmailAndStartDateLessThanEqualAndDeadlineGreaterThanEqualOrderById(
+            String email, LocalDate latestStart, LocalDate earliestDeadline);
+
+    @EntityGraph(attributePaths = "measures")
     List<Goal> findByUserEmailAndNameAndStartDateAndDeadline(
             String email, String name, LocalDate startDate, LocalDate deadline);
 }
