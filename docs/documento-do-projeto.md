@@ -237,6 +237,7 @@ A situação nunca depende só da cor: há sempre um texto ou a posição em rel
 - Sessão em cookie `HttpOnly`, proteção CSRF e senha guardada com hash, usando o que o Spring Security já oferece.
 - A sessão termina depois de 30 dias sem uso. No site publicado, os cookies só trafegam por HTTPS.
 - Limite de tentativas de login.
+- No site publicado, o cadastro fica fechado. Aberto, qualquer pessoa com o endereço poderia encher o banco ou descobrir quem tem conta. Fechar não esconde o link "Criar conta": a tela mostra o aviso ao enviar.
 - Toda consulta filtra pelo dono. Pedir a meta de outra pessoa responde como se ela não existisse.
 
 ### Testes

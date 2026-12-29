@@ -8,6 +8,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.nio.charset.StandardCharsets;
 import java.security.Principal;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -27,16 +28,23 @@ class AuthController {
     private final AppUserRepository users;
     private final PasswordEncoder passwordEncoder;
     private final LoginAttemptLimiter limiter;
+    private final boolean registrationOpen;
 
-    AuthController(AppUserRepository users, PasswordEncoder passwordEncoder, LoginAttemptLimiter limiter) {
+    AuthController(AppUserRepository users, PasswordEncoder passwordEncoder, LoginAttemptLimiter limiter,
+            @Value("${metas.registration-open}") boolean registrationOpen) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.limiter = limiter;
+        this.registrationOpen = registrationOpen;
     }
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     void register(@Valid @RequestBody Registration registration) {
+        if (!registrationOpen) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "O cadastro está fechado. Só entra quem já tem conta.");
+        }
         try {
             users.save(new AppUser(registration.email(), passwordEncoder.encode(registration.password())));
         } catch (DataIntegrityViolationException e) {

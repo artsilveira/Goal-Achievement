@@ -58,11 +58,21 @@ As tabelas são criadas pelo próprio app, quando ele inicia pela primeira vez.
 
 Nunca coloque a senha em commits, capturas de tela ou mensagens. Se precisar mostrar um erro do log, confira antes que ele não tem a senha.
 
+### Abrir e fechar o cadastro
+
+O site nasce com o cadastro fechado: quem já tem conta entra, e ninguém cria outra. Para criar uma conta, inclusive a primeira:
+
+1. Em **Environment** do serviço, crie a variável `REGISTRATION_OPEN` com o valor `true` e salve. O Render reinicia o app.
+2. Crie a conta no site.
+3. Apague a variável e salve. O cadastro fecha de novo.
+
+O app não recupera senha esquecida, então guarde a sua em um gerenciador de senhas.
+
 ## 3. Conferir
 
 - A página abre por HTTPS.
 - Nas ferramentas de desenvolvedor do navegador, depois de entrar: o cookie `SESSION` está marcado como `Secure`, e a resposta tem o cabeçalho `Strict-Transport-Security`. Se não estiverem, o app não percebeu que está atrás do HTTPS do Render.
-- Criar conta, criar uma meta, registrar progresso, fechar e abrir de novo: continua conectado.
+- Com o cadastro aberto, criar conta, criar uma meta, registrar progresso, fechar e abrir de novo: continua conectado.
 - Depois de uns 20 minutos sem uso, a primeira abertura demora. Nos testes com os mesmos limites do Render, o app levou cerca de 32 segundos para acordar.
 
 ## Cópia de segurança

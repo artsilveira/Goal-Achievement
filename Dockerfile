@@ -33,5 +33,7 @@ RUN java -XX:AOTCacheOutput=app.aot -Dspring.context.exit=onRefresh \
     -Dspring.jpa.database-platform=org.hibernate.dialect.PostgreSQLDialect \
     -jar app.jar \
     && rm -rf /tmp/*
+# Ninguém cria conta no site publicado. Para abrir o cadastro, defina REGISTRATION_OPEN=true na hospedagem.
+ENV REGISTRATION_OPEN=false
 USER 10001
 ENTRYPOINT ["java", "-XX:AOTCache=app.aot", "-jar", "app.jar"]
