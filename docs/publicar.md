@@ -51,6 +51,10 @@ As tabelas são criadas pelo próprio app, quando ele inicia pela primeira vez.
    `verify-full` confere o certificado do Neon, e a senha nunca trafega sem criptografia.
 
 4. Aplique e espere o build terminar. O endereço aparece no painel, no formato `https://metas-xxxx.onrender.com`.
+5. Para cada envio publicar sozinho, confira três coisas. Como o repositório é público, o primeiro deploy funciona mesmo sem elas:
+   - em **Settings** do serviço, **Git Credentials** mostra a sua conta do GitHub;
+   - na mesma página, **Auto-Deploy** está em **On Commit**;
+   - em [github.com/apps/render/installations/new](https://github.com/apps/render/installations/new), o app do Render tem acesso a este repositório.
 
 Nunca coloque a senha em commits, capturas de tela ou mensagens. Se precisar mostrar um erro do log, confira antes que ele não tem a senha.
 
@@ -84,5 +88,6 @@ docker run --rm -it -v "${HOME}\Backups:/backup" postgres:18 pg_restore --no-own
 ## Se algo der errado
 
 - **O deploy falhou:** leia o log no painel do Render. `password authentication failed` é senha ou usuário errado; `Connection refused` ou `UnknownHost` é endereço errado.
+- **O envio não publicou:** confira o passo 5 da parte 2. Enquanto isso, publique com **Manual Deploy → Deploy latest commit**.
 - **Versão nova com defeito:** desfaça o commit com `git revert` e envie de novo. O Render publica a versão corrigida.
 - **Dados apagados por engano:** o Neon volta até 6 horas, em **Restore**. Passou disso, só a cópia de segurança.
