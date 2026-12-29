@@ -88,6 +88,6 @@ docker run --rm -it -v "${HOME}\Backups:/backup" postgres:18 pg_restore --no-own
 ## Se algo der errado
 
 - **O deploy falhou:** leia o log no painel do Render. `password authentication failed` é senha ou usuário errado; `Connection refused` ou `UnknownHost` é endereço errado.
-- **O envio não publicou:** confira o passo 5 da parte 2. Enquanto isso, publique com **Manual Deploy → Deploy latest commit**.
+- **O envio não publicou:** confira o passo 5 da parte 2. Enquanto isso, publique com **Manual Deploy → Deploy latest commit**. Não use **Deploy a specific commit**: essa opção desliga o Auto-Deploy.
 - **Versão nova com defeito:** desfaça o commit com `git revert` e envie de novo. O Render publica a versão corrigida.
 - **Dados apagados por engano:** o Neon volta até 6 horas, em **Restore**. Passou disso, só a cópia de segurança.
