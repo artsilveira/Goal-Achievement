@@ -1,23 +1,19 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import { ApiError, request } from '../api.ts'
 import { benchPress, stepGoal } from '../testGoals.ts'
 import type { Goal, GoalSummary } from '../types.ts'
 import { EditGoalPage } from './EditGoalPage.tsx'
 import { GoalPage } from './GoalPage.tsx'
 import { GoalsLayout } from './GoalsLayout.tsx'
+import { GoalsPage } from './GoalsPage.tsx'
 import { YearPage } from './YearPage.tsx'
 
 vi.mock('../api.ts', async (original) => ({ ...(await original()), request: vi.fn() }))
 
 const requestMock = vi.mocked(request)
-
-beforeEach(() => {
-  // O jsdom não tem scrollIntoView.
-  Element.prototype.scrollIntoView = vi.fn()
-})
 
 afterEach(() => {
   vi.resetAllMocks()
@@ -27,12 +23,13 @@ afterEach(() => {
 function openApp(goals: GoalSummary[]) {
   requestMock.mockResolvedValueOnce(goals)
   render(
-    <MemoryRouter initialEntries={['/metas']}>
+    <MemoryRouter initialEntries={['/ano']}>
       <Routes>
-        <Route path="/metas" element={<GoalsLayout onLeave={vi.fn()} />}>
-          <Route index element={<YearPage />} />
-          <Route path=":goalId" element={<GoalPage />} />
-          <Route path=":goalId/editar" element={<EditGoalPage />} />
+        <Route element={<GoalsLayout onLeave={vi.fn()} />}>
+          <Route path="/ano" element={<YearPage />} />
+          <Route path="/metas" element={<GoalsPage />} />
+          <Route path="/metas/:goalId" element={<GoalPage />} />
+          <Route path="/metas/:goalId/editar" element={<EditGoalPage />} />
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -89,7 +86,7 @@ test('na virada do dia, voltar ao app anda a janela de 6 meses', async () => {
   await comeBackToApp()
 
   expect(screen.getAllByTestId('column')).toHaveLength(1)
-  expect(screen.getByRole('link', { name: 'Supino' })).toBeTruthy()
+  expect(screen.getByRole('link', { name: /^Supino/ })).toBeTruthy()
 })
 
 test('se só a primeira meta já é de hoje, voltar ao app ainda atualiza as outras', async () => {
@@ -125,13 +122,12 @@ test.each([
   ['um registro', 'Supino', withValue(33), ['Registrar', 'Registrar']],
 ])('se %s falha depois da troca de aba, o aviso aparece no topo', async (_, name, goal: Goal, buttons) => {
   const user = openApp([withValue(33), stepGoal(6)])
-  const tabs = within(await screen.findByRole('navigation', { name: 'Metas' }))
   requestMock.mockResolvedValueOnce(goal)
-  await user.click(tabs.getByRole('link', { name }))
+  await user.click(await screen.findByRole('link', { name: new RegExp(`^${name}`) }))
   let failSaving!: (failure: Error) => void
   requestMock.mockReturnValueOnce(new Promise((_, reject) => (failSaving = reject)))
   for (const button of buttons) await user.click(await screen.findByRole('button', { name: button }))
-  await user.click(tabs.getByRole('link', { name: 'Ano' }))
+  await user.click(screen.getByRole('link', { name: 'Ano' }))
 
   await act(async () => failSaving(new ApiError(0, 'Sem conexão. Confira a internet e tente de novo.')))
 
@@ -145,7 +141,7 @@ test.each([
 test('sem trocar de aba, a falha aparece só na tela da meta', async () => {
   const user = openApp([stepGoal(6)])
   requestMock.mockResolvedValueOnce(stepGoal(6))
-  await user.click(await screen.findByRole('link', { name: 'Dev' }))
+  await user.click(await screen.findByRole('link', { name: /^Dev/ }))
   requestMock.mockRejectedValueOnce(new ApiError(0, 'Sem conexão. Confira a internet e tente de novo.'))
 
   await user.click(await screen.findByRole('button', { name: 'Concluir próxima etapa' }))
@@ -154,11 +150,11 @@ test('sem trocar de aba, a falha aparece só na tela da meta', async () => {
   expect(screen.queryByRole('button', { name: 'Fechar' })).toBeNull()
 })
 
-/** Abre a edição do supino, toca no botão e volta à meta pela aba antes de a resposta chegar. */
+/** Abre a edição do supino, toca no botão e volta à meta pela lista antes de a resposta chegar. */
 async function leaveWhileSending(buttons: string[]) {
   const user = openApp([withValue(33)])
   requestMock.mockResolvedValueOnce(withValue(33))
-  await user.click(await screen.findByRole('link', { name: 'Supino' }))
+  await user.click(await screen.findByRole('link', { name: /^Supino/ }))
   requestMock.mockResolvedValueOnce(withValue(33))
   await user.click(await screen.findByRole('link', { name: 'Editar meta' }))
   let finish!: (changed?: Goal) => void
@@ -171,8 +167,9 @@ async function leaveWhileSending(buttons: string[]) {
     }
     await user.click(button)
   }
+  await user.click(screen.getByRole('link', { name: 'Metas' }))
   requestMock.mockResolvedValueOnce(withValue(33))
-  await user.click(screen.getByRole('link', { name: 'Supino' }))
+  await user.click(screen.getByRole('link', { name: /^Supino/ }))
   await screen.findByRole('heading', { name: /^33 kg/ })
   return { finish, fail }
 }
@@ -191,8 +188,8 @@ test('uma exclusão que demora fecha a meta já aberta de novo', async () => {
   await act(async () => finish())
 
   expect(screen.queryByRole('heading', { name: /^33 kg/ })).toBeNull()
-  expect(screen.queryByRole('link', { name: 'Supino' })).toBeNull()
-  expect(screen.getByRole('link', { name: 'Ano' }).getAttribute('aria-current')).toBe('page')
+  expect(screen.queryByRole('link', { name: /^Supino/ })).toBeNull()
+  expect(screen.getByRole('link', { name: 'Metas' }).getAttribute('aria-current')).toBe('page')
 })
 
 test('se a edição falha depois de sair da tela, o aviso aparece no topo', async () => {

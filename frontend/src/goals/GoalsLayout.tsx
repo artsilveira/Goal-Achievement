@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router'
+import { useEffect, useState } from 'react'
+import { NavLink, Outlet } from 'react-router'
 import { request } from '../api.ts'
 import type { Goal, GoalSummary } from '../types.ts'
 import { useReloadOnNewDay } from './useReloadOnNewDay.ts'
@@ -16,15 +16,13 @@ export type GoalsContext = {
   reportFailure: (message: string) => void
 }
 
-/** Abas do ano e das metas. Fica montado enquanto a pessoa troca de meta. */
+/** Menu e lista de metas. Fica montado enquanto a pessoa troca de tela. */
 export function GoalsLayout({ onLeave }: { onLeave: () => void }) {
   const [goals, setGoals] = useState<GoalSummary[]>()
   const [lastChanged, setLastChanged] = useState<Goal>()
   const [lastRemovedId, setLastRemovedId] = useState<number>()
   const [error, setError] = useState('')
   const [lostFailure, setLostFailure] = useState('')
-  const tabs = useRef<HTMLElement>(null)
-  const { pathname } = useLocation()
 
   async function reloadGoals() {
     setError('')
@@ -54,11 +52,6 @@ export function GoalsLayout({ onLeave }: { onLeave: () => void }) {
   const oldestDay = goals?.map((goal) => goal.today).sort()[0]
   useReloadOnNewDay(oldestDay, reloadGoals)
 
-  // Com muitas metas, a aba aberta pode estar fora da tela.
-  useEffect(() => {
-    tabs.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
-  }, [pathname, goals])
-
   if (!goals) {
     return (
       <main className="page justify-center gap-4" aria-busy={!error}>
@@ -77,23 +70,18 @@ export function GoalsLayout({ onLeave }: { onLeave: () => void }) {
   return (
     <div className="page">
       <header className="mb-5 flex gap-4 border-b border-line">
-        <nav ref={tabs} className="tabs" aria-label="Metas">
-          <NavLink className="tab" to="/metas" end>
+        <nav className="flex flex-1 gap-5" aria-label="Principal">
+          <NavLink className="tab" to="/ano">
             Ano
           </NavLink>
-          <NavLink className="tab" to="/metas/frequencia">
+          <NavLink className="tab" to="/metas">
+            Metas
+          </NavLink>
+          <NavLink className="tab" to="/frequencia">
             Frequência
           </NavLink>
-          {goals.map((goal) => (
-            <NavLink key={goal.id} className="tab" to={`/metas/${goal.id}`}>
-              {goal.name}
-            </NavLink>
-          ))}
-          <NavLink className="tab" to="/metas/nova">
-            Nova meta
-          </NavLink>
         </nav>
-        <button className="shrink-0 self-start pt-1 pb-2.5 text-muted" onClick={onLeave}>
+        <button className="shrink-0 pt-1 pb-2.5 text-muted" onClick={onLeave}>
           Sair
         </button>
       </header>

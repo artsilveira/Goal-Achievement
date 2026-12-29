@@ -1,6 +1,7 @@
 import { Link, useOutletContext } from 'react-router'
 import { yearMessage } from '../messages.ts'
 import type { GoalSummary } from '../types.ts'
+import { FirstGoalInvitation } from './FirstGoalInvitation.tsx'
 import type { GoalsContext } from './GoalsLayout.tsx'
 import { registerLinks } from './RegisterPage.tsx'
 import { YearChart } from './YearChart.tsx'
@@ -30,24 +31,10 @@ export function YearPage() {
 function RegisterButton({ goals }: { goals: GoalSummary[] }) {
   const links = goals.flatMap(registerLinks)
   if (links.length === 0) return null
-  const { to, state } = links.length === 1 ? links[0] : { to: '/metas/registrar' }
+  const { to, state } = links.length === 1 ? links[0] : { to: '/registrar' }
   return (
     <Link className="button mt-auto text-center" to={to} state={state}>
       Registrar progresso
     </Link>
-  )
-}
-
-function FirstGoalInvitation() {
-  return (
-    <div className="flex flex-1 flex-col justify-center">
-      <h1 className="title mb-2">Crie sua primeira meta</h1>
-      <p className="mb-6 text-muted">
-        Diga de onde você sai, aonde quer chegar e até quando. A cada registro, você vê se o ritmo é suficiente.
-      </p>
-      <Link className="button text-center" to="/metas/nova">
-        Criar meta
-      </Link>
-    </div>
   )
 }

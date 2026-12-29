@@ -33,13 +33,15 @@ export function GoalPage() {
 
   return (
     <>
-      <div className="mb-3 flex justify-between gap-4 text-sm">
-        {openMeasure && goal.measures.length > 1 && (
-          <Link className="link" to={`/metas/${goal.id}`}>
-            Todas as medidas
+      <div className="mb-3 flex items-baseline justify-between gap-4">
+        {openMeasure && goal.measures.length > 1 ? (
+          <Link className="link min-w-0" to={`/metas/${goal.id}`}>
+            {goal.name}
           </Link>
+        ) : (
+          <p className="min-w-0 font-semibold">{goal.name}</p>
         )}
-        <Link className="link ml-auto" to={`/metas/${goal.id}/editar`}>
+        <Link className="link shrink-0 text-sm" to={`/metas/${goal.id}/editar`}>
           Editar meta
         </Link>
       </div>

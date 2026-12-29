@@ -8,7 +8,7 @@ type RegisterLink = { text: string; to: string; state?: { register: true } }
 export function RegisterPage() {
   const { goals } = useOutletContext<GoalsContext>()
   const options = goals.map((goal) => ({ goal, links: registerLinks(goal) })).filter(({ links }) => links.length > 0)
-  if (options.length === 0) return <Navigate to="/metas" replace />
+  if (options.length === 0) return <Navigate to="/ano" replace />
 
   return (
     <>
@@ -26,7 +26,7 @@ export function RegisterPage() {
           </li>
         ))}
       </ul>
-      <Link className="mt-auto py-3 text-center text-muted" to="/metas" replace>
+      <Link className="mt-auto py-3 text-center text-muted" to="/ano" replace>
         Cancelar
       </Link>
     </>

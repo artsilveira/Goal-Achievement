@@ -6,6 +6,7 @@ import { EditGoalPage } from './goals/EditGoalPage.tsx'
 import { FrequencyPage } from './goals/FrequencyPage.tsx'
 import { GoalPage } from './goals/GoalPage.tsx'
 import { GoalsLayout } from './goals/GoalsLayout.tsx'
+import { GoalsPage } from './goals/GoalsPage.tsx'
 import { NewGoalPage } from './goals/NewGoalPage.tsx'
 import { RegisterPage } from './goals/RegisterPage.tsx'
 import { YearPage } from './goals/YearPage.tsx'
@@ -73,16 +74,17 @@ export function App() {
   return (
     <HashRouter>
       <Routes>
-        <Route path="/metas" element={<GoalsLayout onLeave={leave} />}>
-          <Route index element={<YearPage />} />
-          <Route path="frequencia" element={<FrequencyPage />} />
-          <Route path="nova" element={<NewGoalPage />} />
-          <Route path="registrar" element={<RegisterPage />} />
-          <Route path=":goalId" element={<GoalPage />} />
-          <Route path=":goalId/editar" element={<EditGoalPage />} />
-          <Route path=":goalId/medidas/:measureId" element={<GoalPage />} />
+        <Route element={<GoalsLayout onLeave={leave} />}>
+          <Route path="/ano" element={<YearPage />} />
+          <Route path="/metas" element={<GoalsPage />} />
+          <Route path="/metas/nova" element={<NewGoalPage />} />
+          <Route path="/metas/:goalId" element={<GoalPage />} />
+          <Route path="/metas/:goalId/editar" element={<EditGoalPage />} />
+          <Route path="/metas/:goalId/medidas/:measureId" element={<GoalPage />} />
+          <Route path="/frequencia" element={<FrequencyPage />} />
+          <Route path="/registrar" element={<RegisterPage />} />
         </Route>
-        <Route path="*" element={<Navigate to="/metas" replace />} />
+        <Route path="*" element={<Navigate to="/ano" replace />} />
       </Routes>
     </HashRouter>
   )

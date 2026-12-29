@@ -51,7 +51,7 @@ export function MeasurePanel({ goal, measure, onGoalChange }: Props) {
 
   return (
     <>
-      <p className="text-muted">{measure.name}</p>
+      {measure.name !== goal.name && <p className="text-muted">{measure.name}</p>}
       <h1 className="title">{headline(goal, measure)}</h1>
       <PaceChart goal={goal} measure={measure} />
 

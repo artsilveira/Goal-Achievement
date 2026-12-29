@@ -206,6 +206,24 @@ export function yearMessage(goals: GoalSummary[]): { lead: string; rest: string 
   }
 }
 
+/** A situação em uma linha. Vem em tempo, e não em kg ou notas, para dar para comparar metas diferentes. */
+export function goalStatus(goal: GoalSummary): { tone: Message['tone']; text: string } {
+  if (goal.situation === 'NOT_STARTED') return { tone: 'calm', text: startsOn(goal) }
+  if (goal.situation === 'ENDED') return { tone: 'calm', text: endedOn(goal) }
+  if (goal.situation === 'REACHED') return { tone: 'good', text: 'Meta batida!' }
+  if (goal.situation === 'ON_PACE') return { tone: 'good', text: 'No ritmo.' }
+
+  const { equivalentDate } = goal.stepsPace ?? mostBehind(goal).pace
+  if (goal.situation === 'AHEAD') {
+    return { tone: 'good', text: `${daysOrWeeks(daysBetween(goal.today, equivalentDate))} adiante do ritmo.` }
+  }
+  const daysBehind = daysBetween(equivalentDate, goal.today)
+  // Só acontece no dia do início, com um valor pior que a partida.
+  if (daysBehind === 0) return { tone: 'late', text: 'Atrás do ritmo.' }
+  const measureName = goal.measures.length > 1 ? `${mostBehind(goal).name}: ` : ''
+  return { tone: 'late', text: `${measureName}${daysOrWeeks(daysBehind)} atrás do ritmo.` }
+}
+
 /** Diz se hoje já foi e com que frequência. Falhar um dia não é atraso, então nada aqui fica vermelho. */
 export function frequencyMessage(frequency: GoalFrequency): Message {
   const { today, markedDays, registeredDays } = frequency
@@ -273,21 +291,21 @@ function timeBehind(days: number) {
   return `${days === 1 ? 'É' : 'São'} ${daysOrWeeks(days)}`
 }
 
-/** Distância até o ritmo, igual na tela Ano e na tela da meta. */
+/** Distância até o ritmo, igual em todas as telas. */
 function daysOrWeeks(days: number) {
   if (days < 14) return days === 1 ? '1 dia' : `${days} dias`
   return `${Math.round(days / 7)} semanas`
 }
 
-function startsOn(goal: Goal) {
+function startsOn(goal: GoalSummary) {
   return `Começa em ${formatDay(goal.startDate, goal.today)}.`
 }
 
-function endedOn(goal: Goal) {
+function endedOn(goal: GoalSummary) {
   return `O prazo terminou em ${formatDay(goal.deadline, goal.today)}.`
 }
 
-function mostBehind(goal: Goal) {
+function mostBehind(goal: GoalSummary) {
   return goal.measures
     .filter(({ pace }) => pace.situation !== 'REACHED')
     .reduce((worst, measure) => (measure.pace.weeksDifference < worst.pace.weeksDifference ? measure : worst))

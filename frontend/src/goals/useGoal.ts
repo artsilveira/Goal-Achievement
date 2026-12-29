@@ -14,7 +14,7 @@ export function useGoal() {
   const [attempt, setAttempt] = useState(1)
 
   useEffect(() => {
-    // Se a pessoa trocar de aba antes da resposta, a meta antiga não pode aparecer na aba nova.
+    // Se a pessoa abrir outra meta antes da resposta, a antiga não pode aparecer no lugar dela.
     let abandoned = false
     setError('')
     request<Goal>(`/api/goals/${goalId}`).then(

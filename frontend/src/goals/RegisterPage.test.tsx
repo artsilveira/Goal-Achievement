@@ -20,13 +20,13 @@ function Destination() {
 
 function openRegister(...goals: GoalSummary[]) {
   render(
-    <MemoryRouter initialEntries={['/metas', '/metas/registrar']}>
+    <MemoryRouter initialEntries={['/ano', '/registrar']}>
       <Routes>
-        <Route path="/metas" element={<Outlet context={{ goals }} />}>
-          <Route index element={<p>Tela Ano</p>} />
-          <Route path="registrar" element={<RegisterPage />} />
-          <Route path=":goalId" element={<Destination />} />
-          <Route path=":goalId/medidas/:measureId" element={<Destination />} />
+        <Route element={<Outlet context={{ goals }} />}>
+          <Route path="/ano" element={<p>Tela Ano</p>} />
+          <Route path="/registrar" element={<RegisterPage />} />
+          <Route path="/metas/:goalId" element={<Destination />} />
+          <Route path="/metas/:goalId/medidas/:measureId" element={<Destination />} />
         </Route>
       </Routes>
     </MemoryRouter>,

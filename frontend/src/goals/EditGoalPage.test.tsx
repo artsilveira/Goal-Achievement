@@ -28,11 +28,11 @@ async function openEdit(goal: Goal) {
   render(
     <MemoryRouter initialEntries={['/metas', `/metas/${goal.id}/editar`]} initialIndex={1}>
       <Link to="/metas/9/editar">Editar outra</Link>
-      <Link to="/metas">Ano</Link>
+      <Link to="/metas">Metas</Link>
       <BackButton />
       <Routes>
         <Route element={<Outlet context={{ updateGoal, removeGoal, reportFailure }} />}>
-          <Route path="/metas" element="tela do ano" />
+          <Route path="/metas" element="tela das metas" />
           <Route path="/metas/:goalId" element="tela da meta" />
           <Route path="/metas/:goalId/editar" element={<EditGoalPage />} />
         </Route>
@@ -110,7 +110,7 @@ test('salvar envia a meta inteira, com os ids, e volta à tela dela', async () =
   ])
   expect(updateGoal).toHaveBeenLastCalledWith(changed)
   await user.click(button('Voltar no histórico'))
-  expect(screen.getByText('tela do ano')).toBeTruthy()
+  expect(screen.getByText('tela das metas')).toBeTruthy()
 })
 
 test.each([
@@ -258,7 +258,7 @@ test('alvo igual à partida mostra o erro no campo e não envia', async () => {
   expect(requestMock).toHaveBeenCalledOnce()
 })
 
-test('excluir a meta pede confirmação e abre o ano', async () => {
+test('excluir a meta pede confirmação e abre a lista de metas', async () => {
   const user = await openEdit(benchPress().goal)
   await user.click(button('Excluir meta'))
   expect(
@@ -272,7 +272,7 @@ test('excluir a meta pede confirmação e abre o ano', async () => {
   await user.click(button('Excluir meta'))
   await confirm(user, 'Excluir')
 
-  expect(await screen.findByText('tela do ano')).toBeTruthy()
+  expect(await screen.findByText('tela das metas')).toBeTruthy()
   expect(sent()).toEqual(['/api/goals/1', { method: 'DELETE' }])
   expect(removeGoal).toHaveBeenCalledExactlyOnceWith(1)
 })
@@ -295,12 +295,12 @@ test('quem sai antes de terminar de salvar não é puxado de volta', async () =>
   requestMock.mockReturnValueOnce(new Promise((resolve) => (finishSaving = resolve)))
   await user.click(button('Salvar'))
   expect(button('Salvar').disabled).toBe(true)
-  await user.click(screen.getByRole('link', { name: 'Ano' }))
+  await user.click(screen.getByRole('link', { name: 'Metas' }))
 
   const changed = benchPress({}, { name: 'Supino reto' }).goal
   await act(async () => finishSaving(changed))
 
-  expect(screen.getByText('tela do ano')).toBeTruthy()
+  expect(screen.getByText('tela das metas')).toBeTruthy()
   expect(updateGoal).toHaveBeenLastCalledWith(changed)
 })
 

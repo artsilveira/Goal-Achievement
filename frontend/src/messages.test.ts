@@ -3,6 +3,7 @@ import {
   dailyMessage,
   describeGoal,
   goalHeadline,
+  goalStatus,
   headline,
   messageAfterEntry,
   stepsHeadline,
@@ -454,4 +455,41 @@ test('no destaque do ano, etapas e medidas disputam pelo mesmo atraso', () => {
 test('a descrição da coluna de etapas conta as concluídas', () => {
   expect(describeGoal(stepGoal(6))).toBe('Dev: 6 de 12 etapas, adiante do ritmo.')
   expect(describeGoal(stepGoal(1))).toBe('Dev: 1 de 12 etapas, adiante do ritmo.')
+})
+
+test.each([
+  ['atrás', benchPress().goal, 'late', '8 semanas atrás do ritmo.'],
+  ['adiante', stepGoal(6), 'good', '2 semanas adiante do ritmo.'],
+  ['no ritmo', benchPress({ pace: { situation: 'ON_PACE' } }, { situation: 'ON_PACE' }).goal, 'good', 'No ritmo.'],
+  ['batida', benchPress({ pace: { situation: 'REACHED' } }, { situation: 'REACHED' }).goal, 'good', 'Meta batida!'],
+  [
+    'encerrada',
+    benchPress({ pace: { situation: 'ENDED' } }, { situation: 'ENDED', deadline: '2027-05-31' }).goal,
+    'calm',
+    'O prazo terminou em 31 de maio.',
+  ],
+  [
+    'futura',
+    benchPress({ pace: { situation: 'NOT_STARTED' } }, { situation: 'NOT_STARTED', startDate: '2027-09-01' }).goal,
+    'calm',
+    'Começa em 1º de setembro.',
+  ],
+  [
+    'pior que a partida no primeiro dia',
+    benchPress({ pace: { current: 29 } }, { startDate: '2027-06-15' }).goal,
+    'late',
+    'Atrás do ritmo.',
+  ],
+] as const)('situação em uma linha: %s', (_, goal, tone, text) => {
+  expect(goalStatus(goal)).toEqual({ tone, text })
+})
+
+test('com várias medidas, a situação diz qual está mais atrás, sem contar as que já chegaram', () => {
+  const goal = testGoal([
+    { name: 'Gramática', pace: { current: 33 } },
+    { name: 'Vocabulário', pace: { current: 31 } },
+    { name: 'Listening', pace: { current: 30, situation: 'REACHED' } },
+  ])
+
+  expect(goalStatus(goal).text).toBe('Vocabulário: 18 semanas atrás do ritmo.')
 })

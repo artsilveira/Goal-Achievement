@@ -130,12 +130,12 @@ const upcoming = benchPress(
 
 test('registrar progresso pergunta o que registrar quando há mais de uma opção', () => {
   openYear(benchPress().goal, english)
-  expect(registerHref()).toBe('/metas/registrar')
+  expect(registerHref()).toBe('/registrar')
 })
 
 test('uma meta só, mas com várias medidas, também pergunta', () => {
   openYear(english)
-  expect(registerHref()).toBe('/metas/registrar')
+  expect(registerHref()).toBe('/registrar')
 })
 
 test('registrar progresso vai direto quando só há uma opção', () => {
@@ -149,7 +149,7 @@ test('meta de etapas conta como uma opção', () => {
   cleanup()
 
   openYear(stepGoal(6), benchPress().goal)
-  expect(registerHref()).toBe('/metas/registrar')
+  expect(registerHref()).toBe('/registrar')
 })
 
 test('antes de qualquer meta começar, não há o que registrar', () => {

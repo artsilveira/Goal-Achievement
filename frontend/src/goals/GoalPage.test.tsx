@@ -318,7 +318,7 @@ test('com várias medidas, cada uma abre a própria tela', async () => {
   expect(screen.getByRole('heading', { name: '32 kg. Faltam 8 até dezembro.' })).toBeTruthy()
   expect(requestMock).toHaveBeenCalledOnce()
 
-  await user.click(screen.getByRole('link', { name: 'Todas as medidas' }))
+  await user.click(screen.getByRole('link', { name: 'Supino' }))
   expect(screen.getByRole('link', { name: /Vocabulário/ })).toBeTruthy()
 })
 
@@ -354,6 +354,19 @@ test('falha ao abrir pode ser tentada de novo', async () => {
   await user.click(screen.getByRole('button', { name: 'Tentar de novo' }))
 
   expect(await screen.findByText('1,5 kg atrás do ritmo.')).toBeTruthy()
+})
+
+test('a tela diz de qual meta é a medida', async () => {
+  openGoal(benchPress().goal)
+
+  expect(await screen.findByText('Supino')).toBeTruthy()
+  expect(screen.getByText('Carga de cada lado')).toBeTruthy()
+})
+
+test('a medida com o mesmo nome da meta não repete o nome', async () => {
+  openGoal(benchPress({ name: 'Supino' }).goal)
+
+  expect(await screen.findAllByText('Supino')).toHaveLength(1)
 })
 
 const english = (situation: Goal['situation']) => testGoal([{ name: 'Vocabulário' }, { name: 'Gramática' }], { situation })

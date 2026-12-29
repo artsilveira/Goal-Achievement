@@ -140,10 +140,12 @@ As condições 2 a 4 valem só para metas de número. Em etapas: "2 semanas adia
 
 ## 5. Telas
 
+O menu do alto tem três itens fixos: Ano, Metas e Frequência. Antes, cada meta era uma aba, e com cinco metas o menu ocupava várias linhas ou sumia para o lado. **(pedido do usuário)**
+
 ### Ano (tela inicial)
 
 ```
- Ano  Supino  Inglês  Dev
+ Ano  Metas  Frequência
  ─────────────────────────────
  dez   40 kg    80    12 etapas
         ░░    ░ ░ ░     ░░
@@ -163,13 +165,22 @@ As condições 2 a 4 valem só para metas de número. Em etapas: "2 semanas adia
 - O eixo vertical vai de 6 meses atrás, embaixo, a 6 meses à frente, em cima, com uma linha horizontal em hoje, sempre no meio. Os meses marcados são jan, abr, jul e out, com o ano quando não for o atual ("abr/27"). Era o ano de janeiro a dezembro, mas em dezembro uma meta nova virava um traço no topo e a tela ficava vazia. **(escolha do usuário)**
 - Cada medida, ou meta de etapas, é uma coluna. A coluna ocupa do início ao prazo da meta no eixo e é preenchida até a **data equivalente** ao progresso. Por isso metas com prazos diferentes cabem na mesma tela: uma meta que termina depois da janela só continua além do topo, e o rótulo diz até quando ("até dez", "até jun/28"). **(escolha minha)**
 - Coluna verde: no ritmo, adiante ou batida. Vermelha: atrás ou encerrada.
-- As colunas mostram as metas cujo período toca a janela de 6 meses para cada lado. As abas mostram também as que ainda vão começar e as encerradas há até 90 dias, para dar tempo de ver o resultado ou mudar o prazo. **(escolha minha)**
-- Com muitas metas, as colunas e as abas rolam na horizontal.
+- As colunas mostram as metas cujo período toca a janela de 6 meses para cada lado. A tela Metas mostra também as que ainda vão começar e as encerradas há até 90 dias, para dar tempo de ver o resultado ou mudar o prazo. **(escolha minha)**
+- Com muitas metas, as colunas rolam na horizontal.
 - Progresso abaixo da partida deixa a coluna vazia, e acima do alvo deixa a coluna cheia.
 - A frase de destaque fala da medida mais atrasada. Se nenhuma estiver atrás: "Tudo no ritmo."
 - Tocar em uma coluna abre a meta. **Registrar progresso** pergunta em qual meta e abre o registro nela.
 - Sem metas, a tela convida a criar a primeira.
-- O botão para criar outra meta fica no fim das abas.
+
+### Metas
+
+Lista de todas as metas, uma por linha, e o caminho para abrir cada uma ou criar outra. **(pedido do usuário; o desenho é escolha minha)**
+
+- Cada linha tem nome, valor atual e alvo, a situação e o prazo.
+- A barra vai do início ao prazo da meta e é preenchida até a data equivalente, como a coluna da tela Ano. Um traço marca hoje, e a barra atrasada é vermelha. Com várias medidas, há uma barra para cada.
+- A situação vem em tempo ("14 semanas atrás do ritmo"), e não em kg ou notas, para dar para comparar metas diferentes. Com várias medidas, diz qual é a mais atrasada.
+- A ordem é a de criação, com as que vão começar e as que terminaram no fim. Não muda conforme o atraso, para cada meta ficar sempre no mesmo lugar.
+- A tela de uma meta mostra o nome dela no alto. Na tela de uma medida, o nome leva de volta a todas as medidas.
 
 ### Meta de número com uma medida
 
@@ -187,7 +198,7 @@ Barra dividida em etapas com a marca de hoje, feedback e a lista: próximas prim
 
 ### Frequência
 
-Responde a duas perguntas que o ritmo não responde: "eu li hoje?" e "eu faço isso com frequência?". Fica em uma aba ao lado do Ano e mostra as metas em andamento, uma abaixo da outra. **(pedido do usuário; os detalhes são escolha minha)**
+Responde a duas perguntas que o ritmo não responde: "eu li hoje?" e "eu faço isso com frequência?". Mostra as metas em andamento, uma abaixo da outra. **(pedido do usuário; os detalhes são escolha minha)**
 
 - Existe porque progresso e frequência são coisas diferentes. Quem lê todo dia conclui um livro por mês, e só com os registros o quadro ficaria quase vazio.
 - Uma frase diz se hoje já foi, qual foi a última vez e quantos dos últimos 28 dias foram feitos, com a média por semana. Meta mais nova conta desde o início.
