@@ -127,6 +127,26 @@ class AuthApiTest {
         login(email + Character.toString(6), PASSWORD).andExpect(status().isTooManyRequests());
     }
 
+    /** O PostgreSQL recusa o caractere nulo. Sem tratar, cada pedido com ele viraria um erro 500 no log. */
+    @Test
+    void nullCharacterDoesNotAvoidTheBlock() throws Exception {
+        String email = newEmail();
+        register(email, PASSWORD);
+        for (int i = 0; i < 5; i++) {
+            login(email.replace("@", "\0@"), "senha-errada").andExpect(status().isUnauthorized());
+        }
+
+        login(email, PASSWORD).andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void nullCharacterInSessionCookieMeansNotLoggedIn() throws Exception {
+        String nullInBase64 = "AA==";
+
+        mvc.perform(get("/api/auth/me").cookie(new Cookie("SESSION", nullInBase64)))
+                .andExpect(status().isUnauthorized());
+    }
+
     @Test
     void simultaneousAttemptsDoNotAvoidTheBlock() throws Exception {
         String email = newEmail();

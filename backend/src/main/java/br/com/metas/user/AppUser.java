@@ -27,10 +27,11 @@ public class AppUser {
     /**
      * O teclado do celular costuma pôr maiúscula no começo e espaço no fim. O trim() também tira
      * caracteres invisíveis, como o Spring faz no login: sem ele, o limite de tentativas contaria
-     * "ana@exemplo.com" e o mesmo email com um desses caracteres como pessoas diferentes.
+     * "ana@exemplo.com" e o mesmo email com um desses caracteres como pessoas diferentes. O caractere
+     * nulo sai de qualquer posição, porque o PostgreSQL recusa a consulta inteira por causa dele.
      */
     public static String normalizeEmail(String email) {
-        return email == null ? "" : email.trim().strip().toLowerCase(Locale.ROOT);
+        return email == null ? "" : email.replace("\0", "").trim().strip().toLowerCase(Locale.ROOT);
     }
 
     public Long getId() {

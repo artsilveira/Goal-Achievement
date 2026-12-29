@@ -4,6 +4,7 @@ import br.com.metas.user.AppUser;
 import br.com.metas.user.AppUserRepository;
 import br.com.metas.user.LoginAttemptLimiter;
 import br.com.metas.user.LoginRateLimitFilter;
+import org.springframework.boot.session.autoconfigure.DefaultCookieSerializerCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
@@ -67,6 +68,15 @@ public class SecurityConfig {
         return typedEmail -> users.findByEmail(AppUser.normalizeEmail(typedEmail))
                 .map(user -> User.withUsername(user.getEmail()).password(user.getPasswordHash()).roles("USER").build())
                 .orElseThrow(() -> new UsernameNotFoundException("Email não cadastrado"));
+    }
+
+    /**
+     * Sem base64, o cookie traz o código da sessão como ele é. Com base64, daria para esconder nele um
+     * caractere nulo, que o PostgreSQL recusa. Fora do base64, o Tomcat já barra esse caractere.
+     */
+    @Bean
+    DefaultCookieSerializerCustomizer sessionCookieWithoutBase64() {
+        return serializer -> serializer.setUseBase64Encoding(false);
     }
 
     @Bean

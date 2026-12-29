@@ -231,8 +231,9 @@ final class GoalDtos {
         return deadline.isAfter(startDate.plusYears(MAX_YEARS));
     }
 
+    /** Tira também o caractere nulo, que o PostgreSQL não aceita em textos. */
     private static String strip(String text) {
-        return text == null ? null : text.strip();
+        return text == null ? null : text.replace("\0", "").strip();
     }
 
     /**
@@ -245,6 +246,7 @@ final class GoalDtos {
 
     /** Para textos opcionais: um campo deixado em branco vale como não preenchido. */
     private static String blankToNull(String text) {
-        return text == null || text.isBlank() ? null : text.strip();
+        String stripped = strip(text);
+        return stripped == null || stripped.isEmpty() ? null : stripped;
     }
 }
