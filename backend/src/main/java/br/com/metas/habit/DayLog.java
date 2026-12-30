@@ -1,33 +1,43 @@
-package br.com.metas.goal;
+package br.com.metas.habit;
 
+import br.com.metas.user.AppUser;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
-/** Um dia dedicado à meta, marcado sem valor. Serve só à frequência e não muda o ritmo. */
+/** Humor e sono de um dia. Null é o que ainda não foi registrado. */
 @Entity
-class MarkedDay {
+class DayLog {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    private Goal goal;
+    private AppUser user;
 
     private LocalDate day;
 
-    protected MarkedDay() {}
+    private Integer mood;
 
-    Goal getGoal() {
-        return goal;
-    }
+    private BigDecimal sleepHours;
+
+    protected DayLog() {}
 
     LocalDate getDay() {
         return day;
+    }
+
+    Integer getMood() {
+        return mood;
+    }
+
+    BigDecimal getSleepHours() {
+        return sleepHours;
     }
 }

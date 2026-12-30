@@ -1,5 +1,6 @@
 package br.com.metas.goal;
 
+import br.com.metas.config.CleanText;
 import br.com.metas.pace.Pace;
 import br.com.metas.pace.Situation;
 import br.com.metas.pace.StepsPace;
@@ -23,9 +24,6 @@ final class GoalDtos {
     private static final int MAX_MEASURES = 5;
     private static final int MAX_STEPS = 50;
 
-    /** Pede uma letra, número, pontuação ou símbolo. Um texto colado pode ter só caracteres invisíveis. */
-    private static final String VISIBLE = "(?s).*[\\p{L}\\p{N}\\p{P}\\p{S}].*";
-
     static final String TOO_SHORT = "O prazo precisa ser pelo menos 28 dias depois do início.";
     static final String TOO_LONG = "Confira as datas: a meta passaria de 50 anos.";
 
@@ -33,7 +31,7 @@ final class GoalDtos {
 
     record NewGoal(
             @NotNull(message = "Dê um nome para a meta.")
-            @Pattern(regexp = VISIBLE, message = "Dê um nome para a meta.")
+            @Pattern(regexp = CleanText.VISIBLE, message = "Dê um nome para a meta.")
             @Size(max = 40, message = "O nome da meta pode ter até 40 caracteres.")
             String name,
 
@@ -48,13 +46,13 @@ final class GoalDtos {
 
             @Size(max = MAX_STEPS, message = "A meta pode ter até 50 etapas.")
             List<@NotNull(message = "Dê um nome para cada etapa.")
-                    @Pattern(regexp = VISIBLE, message = "Dê um nome para cada etapa.")
+                    @Pattern(regexp = CleanText.VISIBLE, message = "Dê um nome para cada etapa.")
                     @Size(max = 40, message = "O nome da etapa pode ter até 40 caracteres.") String> steps) {
 
         NewGoal {
-            name = strip(name);
+            name = CleanText.strip(name);
             measures = upToOneOverLimit(measures, MAX_MEASURES);
-            steps = upToOneOverLimit(steps, MAX_STEPS).stream().map(GoalDtos::strip).toList();
+            steps = upToOneOverLimit(steps, MAX_STEPS).stream().map(CleanText::strip).toList();
         }
 
         @AssertTrue(message = "Escolha medidas ou etapas para a meta.")
@@ -75,7 +73,7 @@ final class GoalDtos {
 
     record NewMeasure(
             @NotNull(message = "Dê um nome para a medida.")
-            @Pattern(regexp = VISIBLE, message = "Dê um nome para a medida.")
+            @Pattern(regexp = CleanText.VISIBLE, message = "Dê um nome para a medida.")
             @Size(max = 40, message = "O nome da medida pode ter até 40 caracteres.")
             String name,
 
@@ -91,7 +89,7 @@ final class GoalDtos {
             BigDecimal targetValue) {
 
         NewMeasure {
-            name = strip(name);
+            name = CleanText.strip(name);
             unit = blankToNull(unit);
         }
 
@@ -107,7 +105,7 @@ final class GoalDtos {
      */
     record EditedGoal(
             @NotNull(message = "Dê um nome para a meta.")
-            @Pattern(regexp = VISIBLE, message = "Dê um nome para a meta.")
+            @Pattern(regexp = CleanText.VISIBLE, message = "Dê um nome para a meta.")
             @Size(max = 40, message = "O nome da meta pode ter até 40 caracteres.")
             String name,
 
@@ -125,7 +123,7 @@ final class GoalDtos {
             List<RemovedItem> removed) {
 
         EditedGoal {
-            name = strip(name);
+            name = CleanText.strip(name);
             measures = upToOneOverLimit(measures, MAX_MEASURES);
             steps = upToOneOverLimit(steps, MAX_STEPS);
             removed = removed == null ? List.of() : removed;
@@ -144,7 +142,7 @@ final class GoalDtos {
             Long id,
 
             @NotNull(message = "Dê um nome para a medida.")
-            @Pattern(regexp = VISIBLE, message = "Dê um nome para a medida.")
+            @Pattern(regexp = CleanText.VISIBLE, message = "Dê um nome para a medida.")
             @Size(max = 40, message = "O nome da medida pode ter até 40 caracteres.")
             String name,
 
@@ -160,7 +158,7 @@ final class GoalDtos {
             BigDecimal targetValue) {
 
         EditedMeasure {
-            name = strip(name);
+            name = CleanText.strip(name);
             unit = blankToNull(unit);
         }
 
@@ -174,12 +172,12 @@ final class GoalDtos {
             Long id,
 
             @NotNull(message = "Dê um nome para cada etapa.")
-            @Pattern(regexp = VISIBLE, message = "Dê um nome para cada etapa.")
+            @Pattern(regexp = CleanText.VISIBLE, message = "Dê um nome para cada etapa.")
             @Size(max = 40, message = "O nome da etapa pode ter até 40 caracteres.")
             String name) {
 
         EditedStep {
-            name = strip(name);
+            name = CleanText.strip(name);
         }
     }
 
@@ -223,24 +221,12 @@ final class GoalDtos {
     /** A mudança é null quando o registro é de um dia passado. */
     record EntryResult(GoalView goal, Change change) {}
 
-    /**
-     * Dias dedicados à meta, em ordem. Os de registro ou etapa concluída vêm à parte, porque só se desfazem
-     * na tela da meta. O mesmo dia pode estar nas duas listas.
-     */
-    record GoalFrequency(long id, String name, LocalDate startDate, LocalDate today,
-            List<LocalDate> markedDays, List<LocalDate> registeredDays) {}
-
     static boolean isTooShort(LocalDate startDate, LocalDate deadline) {
         return deadline.isBefore(startDate.plusDays(MIN_DAYS));
     }
 
     static boolean isTooLong(LocalDate startDate, LocalDate deadline) {
         return deadline.isAfter(startDate.plusYears(MAX_YEARS));
-    }
-
-    /** Tira também o caractere nulo, que o PostgreSQL não aceita em textos. */
-    private static String strip(String text) {
-        return text == null ? null : text.replace("\0", "").strip();
     }
 
     /**
@@ -253,7 +239,7 @@ final class GoalDtos {
 
     /** Para textos opcionais: um campo deixado em branco vale como não preenchido. */
     private static String blankToNull(String text) {
-        String stripped = strip(text);
+        String stripped = CleanText.strip(text);
         return stripped == null || stripped.isEmpty() ? null : stripped;
     }
 }

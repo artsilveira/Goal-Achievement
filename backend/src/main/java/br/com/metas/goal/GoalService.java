@@ -315,7 +315,7 @@ class GoalService {
         return goalEntries.stream().collect(Collectors.groupingBy(entry -> entry.getMeasure().getId()));
     }
 
-    /** Na tela Ano, toda meta que passou por este ano tem coluna, mesmo encerrada há muito tempo. */
+    /** No gráfico do ano, toda meta que passou por este ano tem coluna, mesmo encerrada há muito tempo. */
     static LocalDate oldestVisibleDeadline(LocalDate today) {
         LocalDate startOfYear = today.withDayOfYear(1);
         LocalDate recentlyEnded = today.minusDays(DAYS_VISIBLE_AFTER_DEADLINE);

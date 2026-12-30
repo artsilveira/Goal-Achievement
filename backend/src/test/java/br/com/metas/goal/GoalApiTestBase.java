@@ -6,38 +6,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import br.com.metas.FixedClockConfiguration;
-import br.com.metas.TestcontainersConfiguration;
-import br.com.metas.user.AppUser;
-import br.com.metas.user.AppUserRepository;
-import com.jayway.jsonpath.JsonPath;
-import java.util.UUID;
+import br.com.metas.ApiTestBase;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-@Import({TestcontainersConfiguration.class, FixedClockConfiguration.class})
-@SpringBootTest
-@AutoConfigureMockMvc
-abstract class GoalApiTestBase {
+abstract class GoalApiTestBase extends ApiTestBase {
 
     static final String BENCH_PRESS = goal("Supino", "2027-01-01", "2027-12-31", measure("Carga de cada lado", 30, 40));
-
-    @Autowired
-    MockMvc mvc;
-
-    @Autowired
-    AppUserRepository users;
-
-    String newUser() {
-        return users.save(new AppUser(UUID.randomUUID() + "@exemplo.com", "sem-uso")).getEmail();
-    }
 
     ResultActions postGoal(String email, String json) throws Exception {
         return mvc.perform(post("/api/goals").with(user(email)).with(csrf())
@@ -51,10 +28,6 @@ abstract class GoalApiTestBase {
 
     ResultActions getGoal(String email, long goalId) throws Exception {
         return mvc.perform(get("/api/goals/{id}", goalId).with(user(email)));
-    }
-
-    static long read(String json, String path) {
-        return JsonPath.<Number>read(json, path).longValue();
     }
 
     static String goal(String name, String startDate, String deadline, String... measures) {
