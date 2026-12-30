@@ -39,7 +39,7 @@ test.each(['', '#/entrar', '#/ano', '#/frequencia'])('o app abre na aba Hoje, pa
 
   expect(names).toEqual(['Hoje', 'Mês', 'Metas'])
   expect(open).toEqual(['Hoje'])
-  expect(await screen.findByRole('heading', { name: 'Como foi o dia?' })).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: 'Humor' })).toBeTruthy()
 })
 
 test.each([

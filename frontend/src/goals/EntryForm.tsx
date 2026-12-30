@@ -72,9 +72,9 @@ export function EntryForm({ goal, measure, entry, onSaved, onDeleted, onCancel }
       onSubmit={submit}
       onChange={() => setConfirming(false)}
     >
-      {entry && <h2 className="text-lg font-bold">Registro de {formatDay(date, goal.today)}</h2>}
+      {entry && <h2 className="text-lg font-semibold">Registro de {formatDay(date, goal.today)}</h2>}
       <div>
-        <label className="mb-1.5 block font-semibold" htmlFor="entry-value">
+        <label className="mb-1.5 block font-medium" htmlFor="entry-value">
           {measure.unit ? `${measure.name}, em ${measure.unit}` : measure.name}
         </label>
         <div className="grid grid-cols-[3.5rem_1fr_3.5rem] gap-2">
@@ -83,7 +83,7 @@ export function EntryForm({ goal, measure, entry, onSaved, onDeleted, onCancel }
           </button>
           <input
             id="entry-value"
-            className="input text-center text-2xl font-bold"
+            className="input text-center text-2xl font-semibold"
             inputMode="decimal"
             autoComplete="off"
             autoFocus

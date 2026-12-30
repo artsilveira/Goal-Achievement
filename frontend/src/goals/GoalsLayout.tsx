@@ -68,9 +68,10 @@ export function GoalsLayout({ onLeave }: { onLeave: () => void }) {
   }
 
   return (
-    <div className="page">
-      <header className="mb-5 flex gap-4 border-b border-line">
-        <nav className="flex flex-1 gap-5" aria-label="Principal">
+    <div className="shell">
+      <header className="shell-header">
+        <p className="text-lg font-semibold lg:px-3">Metas</p>
+        <nav className="shell-menu" aria-label="Principal">
           <NavLink className="tab" to="/hoje">
             Hoje
           </NavLink>
@@ -81,41 +82,43 @@ export function GoalsLayout({ onLeave }: { onLeave: () => void }) {
             Metas
           </NavLink>
         </nav>
-        <button className="shrink-0 pt-1 pb-2.5 text-muted" onClick={onLeave}>
+        <button className="py-1 text-muted hover:text-ink lg:mt-auto lg:px-3 lg:text-left" onClick={onLeave}>
           Sair
         </button>
       </header>
-      {error && (
-        <div className="mb-4 text-sm" role="alert">
-          <p>A lista de metas pode estar desatualizada. {error}</p>
-          <button className="link py-1" onClick={reloadGoals}>
-            Tentar de novo
-          </button>
-        </div>
-      )}
-      {lostFailure && (
-        <div className="mb-4 text-sm" role="alert">
-          <p>{lostFailure}</p>
-          <button className="link py-1" onClick={() => setLostFailure('')}>
-            Fechar
-          </button>
-        </div>
-      )}
-      <main className="flex flex-1 flex-col">
-        <Outlet
-          context={
-            {
-              goals,
-              reloadGoals,
-              updateGoal,
-              removeGoal,
-              lastChanged,
-              lastRemovedId,
-              reportFailure: setLostFailure,
-            } satisfies GoalsContext
-          }
-        />
-      </main>
+      <div className="shell-content">
+        {error && (
+          <div className="mb-4 text-sm" role="alert">
+            <p>A lista de metas pode estar desatualizada. {error}</p>
+            <button className="link py-1" onClick={reloadGoals}>
+              Tentar de novo
+            </button>
+          </div>
+        )}
+        {lostFailure && (
+          <div className="mb-4 text-sm" role="alert">
+            <p>{lostFailure}</p>
+            <button className="link py-1" onClick={() => setLostFailure('')}>
+              Fechar
+            </button>
+          </div>
+        )}
+        <main className="flex flex-1 flex-col">
+          <Outlet
+            context={
+              {
+                goals,
+                reloadGoals,
+                updateGoal,
+                removeGoal,
+                lastChanged,
+                lastRemovedId,
+                reportFailure: setLostFailure,
+              } satisfies GoalsContext
+            }
+          />
+        </main>
+      </div>
     </div>
   )
 }

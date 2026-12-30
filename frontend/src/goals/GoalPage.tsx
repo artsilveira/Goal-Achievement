@@ -25,15 +25,15 @@ export function GoalPage() {
 
   return (
     <>
-      <div className="mb-3 flex items-baseline justify-between gap-4">
+      <div className="mb-3 flex items-center justify-between gap-4">
         {openMeasure && goal.measures.length > 1 ? (
           <Link className="link min-w-0" to={`/metas/${goal.id}`}>
             {goal.name}
           </Link>
         ) : (
-          <p className="min-w-0 font-semibold">{goal.name}</p>
+          <p className="min-w-0 font-medium">{goal.name}</p>
         )}
-        <Link className="link shrink-0 text-sm" to={`/metas/${goal.id}/editar`}>
+        <Link className="quiet-button" to={`/metas/${goal.id}/editar`}>
           Editar meta
         </Link>
       </div>
@@ -53,21 +53,21 @@ function MeasureList({ goal }: { goal: Goal }) {
     <>
       <h1 className="title">{goalHeadline(goal)}</h1>
       <ChangeDeadlineLink goal={goal} />
-      <ul className="mt-4">
+      <ul className="mt-4 lg:grid lg:grid-cols-2 lg:gap-x-14">
         {goal.measures.map((measure) => {
           const { tone, lead } = dailyMessage(goal, measure)
           return (
             <li key={measure.id} className="border-t border-line">
               <Link className="block py-3" to={`/metas/${goal.id}/medidas/${measure.id}`}>
                 <span className="flex flex-wrap items-baseline justify-between gap-x-4">
-                  <span className="font-bold underline decoration-line decoration-2 underline-offset-4">
+                  <span className="font-semibold underline decoration-line decoration-2 underline-offset-4">
                     {measure.name}
                   </span>
                   <span>
                     {formatValue(valueToShow(measure), measure.unit)} de {formatValue(measure.targetValue)}
                   </span>
                 </span>
-                <span className={`text-sm font-semibold ${TONE_CLASS[tone]}`}>{lead}</span>
+                <span className={`text-sm font-medium ${TONE_CLASS[tone]}`}>{lead}</span>
                 <CompactPaceChart goal={goal} measure={measure} />
               </Link>
             </li>

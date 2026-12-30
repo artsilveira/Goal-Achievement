@@ -68,7 +68,7 @@ function HabitForm({ habit }: { habit?: Habit }) {
   }
 
   return (
-    <form className="flex flex-1 flex-col gap-4" onSubmit={submit} onChange={() => setConfirming(false)}>
+    <form className="narrow gap-4" onSubmit={submit} onChange={() => setConfirming(false)}>
       <h1 className="title">{habit ? 'Editar hábito' : 'Novo hábito'}</h1>
 
       <label className="field">

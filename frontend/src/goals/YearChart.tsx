@@ -12,9 +12,9 @@ export function YearChart({ goals }: { goals: GoalSummary[] }) {
   const gridTemplateColumns = goals.map((goal) => `minmax(${Math.max(4, columnsOf(goal).length)}rem, 7rem)`).join(' ')
 
   return (
-    <div className="relative mb-5">
+    <div className="relative mb-5 lg:mb-6">
       <YearAxis today={today} />
-      <div className="ml-8 overflow-x-auto">
+      <div className="ml-10 overflow-x-auto">
         <ul className="grid justify-center-safe gap-4" style={{ gridTemplateColumns }}>
           {goals.map((goal) => (
             <li key={goal.id} className="min-w-0">
@@ -37,10 +37,10 @@ function YearAxis({ today }: { today: string }) {
           {label}
         </span>
       ))}
-      <span className="absolute translate-y-1/2 font-bold" style={{ bottom: todayBottom }}>
+      <span className="absolute translate-y-1/2 font-semibold" style={{ bottom: todayBottom }}>
         hoje
       </span>
-      <span className="absolute right-0 left-8 translate-y-1/2 border-t-2 border-ink" style={{ bottom: todayBottom }} />
+      <span className="absolute right-0 left-10 translate-y-1/2 border-t-2 border-ink" style={{ bottom: todayBottom }} />
     </div>
   )
 }
@@ -59,7 +59,7 @@ function GoalColumns({ goal }: { goal: GoalSummary }) {
           <Column key={column.key} goal={goal} column={column} />
         ))}
       </span>
-      <span className="mt-2 block truncate text-sm font-bold text-ink underline decoration-line decoration-2 underline-offset-4">
+      <span className="mt-2 block truncate text-sm font-semibold text-ink underline decoration-line decoration-2 underline-offset-4">
         {goal.name}
       </span>
       <span className="block h-5 truncate">{bottomLabel(goal, columns)}</span>

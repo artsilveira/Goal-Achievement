@@ -5,8 +5,10 @@
   --font-sans: 'Archivo Variable', system-ui, sans-serif;
   --color-ink: #1c2b33;
   --color-muted: #55656d;
-  --color-empty: #e9eeed;
-  --color-line: #cfd8d6;
+  --color-quiet: #7f8f94;
+  --color-empty: #e6ebea;
+  --color-line: #dfe5e4;
+  --color-soft: #f3f6f5;
   --color-good: #17635b;
   --color-late: #b3391f;
 }
@@ -16,6 +18,12 @@
     color: var(--color-ink);
     background: #ffffff;
     font-variant-numeric: tabular-nums;
+    /* No celular, o menu fixo embaixo não pode cobrir o campo com foco. */
+    scroll-padding-bottom: 5rem;
+  }
+
+  strong {
+    font-weight: 600;
   }
 
   button {
@@ -34,58 +42,178 @@
 }
 
 @layer components {
+  /* Telas sem menu: entrar, criar conta e avisos de falha. */
   .page {
     @apply mx-auto flex min-h-dvh w-full max-w-[480px] flex-col px-5 pt-6 pb-8 wrap-anywhere;
   }
 
-  .title {
-    @apply text-2xl leading-tight font-bold tracking-tight text-balance;
-    font-stretch: 88%;
+  /* Menu embaixo no celular, perto do polegar, e na lateral no computador. */
+  .shell {
+    @apply flex min-h-dvh flex-col wrap-anywhere lg:grid lg:grid-cols-[12rem_minmax(0,1fr)];
   }
 
-  .button {
-    @apply w-full rounded-[10px] bg-ink px-4 py-3.5 font-semibold text-white;
+  .shell-header {
+    @apply mx-auto flex w-full max-w-[480px] items-baseline justify-between px-5 pt-5;
+    @apply lg:sticky lg:top-0 lg:h-dvh lg:flex-col lg:items-stretch lg:justify-start;
+    @apply lg:bg-soft lg:px-3.5 lg:pt-7 lg:pb-5;
   }
 
-  .link {
-    @apply font-semibold underline decoration-line decoration-2 underline-offset-4;
+  .shell-menu {
+    @apply fixed inset-x-0 bottom-0 z-20 flex h-14 justify-center border-t border-line bg-white;
+    @apply lg:static lg:mt-5 lg:h-auto lg:flex-col lg:gap-1 lg:border-0 lg:bg-transparent;
+  }
+
+  /* No computador a altura é a do conteúdo, para os botões do fim não descerem até a borda da janela. */
+  .shell-content {
+    @apply mx-auto flex w-full max-w-[480px] flex-1 flex-col px-5 pt-4 pb-20;
+    @apply lg:max-w-[72rem] lg:self-start lg:px-10 lg:py-8;
   }
 
   .tab {
-    @apply pt-1 pb-2.5 font-medium text-muted;
+    @apply flex max-w-40 flex-1 items-center justify-center text-muted -outline-offset-2;
+    @apply lg:max-w-none lg:flex-none lg:justify-start lg:rounded-[8px] lg:px-3 lg:py-2 lg:hover:text-ink;
   }
 
   .tab[aria-current] {
-    @apply font-bold text-ink shadow-[inset_0_-3px_0_var(--color-good)];
+    @apply font-semibold text-ink shadow-[inset_0_2px_0_var(--color-good)] lg:bg-white lg:shadow-none;
+  }
+
+  /* Formulários e listas curtas: linhas longas demais cansam no computador. */
+  .narrow {
+    @apply flex flex-1 flex-col lg:max-w-[28rem];
+  }
+
+  /* Gráfico de um lado e registros do outro no computador; no celular, um embaixo do outro. */
+  .two-columns {
+    @apply flex flex-1 flex-col lg:grid lg:grid-cols-[28rem_minmax(0,1fr)] lg:gap-x-14;
+  }
+
+  .title {
+    @apply text-[1.5625rem] leading-tight font-semibold tracking-[-0.01em] text-balance lg:text-3xl;
+    font-stretch: 90%;
+  }
+
+  .button {
+    @apply w-full rounded-[10px] bg-ink px-5 py-3.5 font-semibold text-white;
+  }
+
+  .quiet-button {
+    @apply shrink-0 rounded-[8px] border border-line bg-white px-3 py-2;
+    @apply text-sm font-medium whitespace-nowrap hover:bg-soft;
+  }
+
+  .arrow {
+    @apply flex h-10 w-11 items-center justify-center rounded-[8px] border border-line bg-white text-xl hover:bg-soft;
+  }
+
+  .link {
+    @apply font-medium underline decoration-quiet underline-offset-4;
   }
 
   .switch {
-    @apply rounded-[7px] py-1.5 text-center text-sm font-medium text-muted;
+    @apply rounded-[6px] px-4 py-1.5 text-sm text-muted;
   }
 
   .switch[aria-current] {
-    @apply bg-white font-bold text-ink shadow-sm;
+    @apply bg-white font-semibold text-ink;
   }
 
-  /* Cede altura em celulares baixos, para o botão de registrar caber na tela. */
   .year-height {
-    height: clamp(220px, 42dvh, 310px);
+    height: clamp(220px, 46dvh, 400px);
   }
 
   .field {
-    @apply flex flex-col gap-1.5 font-semibold;
+    @apply flex flex-col gap-1.5 font-medium;
   }
 
   /* 16px ou mais: abaixo disso o iPhone aproxima a tela ao tocar no campo. */
   .input {
-    @apply w-full rounded-[10px] border border-muted bg-white px-3 py-2.5 text-base font-normal;
+    @apply w-full rounded-[10px] border border-quiet bg-white px-3 py-2.5 text-base font-normal;
   }
 
+  /* No computador ele fica sobre a coluna cinza do dia, e por isso ganha contorno. */
   .step {
-    @apply h-14 rounded-[10px] bg-empty text-2xl font-semibold;
+    @apply h-12 rounded-[9px] bg-soft text-xl;
+    @apply lg:h-11 lg:border-[1.5px] lg:border-quiet lg:bg-white;
   }
 
   .error {
-    @apply text-sm font-semibold text-late;
+    @apply text-sm font-medium text-late;
+  }
+
+  /*
+   * Quadro da tela Hoje: nome, dias anteriores e o dia aberto. Toda linha repete as mesmas colunas, para os
+   * dias ficarem alinhados. Os que não cabem somem, a começar pelos mais antigos.
+   */
+  .board-row {
+    @apply grid items-center border-line;
+    grid-template-columns: minmax(0, 1fr) repeat(6, 1.5rem) 4.25rem;
+  }
+
+  /* O display fica aqui, e não em uma classe do Tailwind, que venceria a regra que esconde os dias antigos. */
+  .board-date {
+    @apply flex h-11 flex-col items-center justify-center rounded-[6px] text-xs text-muted hover:bg-soft;
+  }
+
+  .board-today {
+    @apply ml-1 flex items-center self-stretch bg-soft px-2 lg:ml-2 lg:px-3;
+  }
+
+  @media (width < 64rem) {
+    /* O primeiro filho é o nome: saem os 8 dias mais antigos e ficam 6. */
+    .board-past:nth-child(-n + 9) {
+      display: none;
+    }
+
+    /* Sono e humor precisam de mais largura que a coluna do dia. */
+    .board-field .board-today {
+      @apply col-span-full ml-0 bg-transparent px-0 pt-2 pb-4;
+    }
+  }
+
+  @media (width < 22.5rem) {
+    .board-row {
+      grid-template-columns: minmax(0, 1fr) repeat(4, 1.5rem) 4.25rem;
+    }
+
+    .board-past:nth-child(-n + 11) {
+      display: none;
+    }
+  }
+
+  @media (width >= 64rem) {
+    .board-row {
+      grid-template-columns: 11.5rem repeat(14, minmax(0, 1fr)) 15.25rem;
+    }
+  }
+
+  /* Nome, dias e total: em duas linhas no celular, lado a lado no computador. */
+  .month-row {
+    @apply grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1;
+    @apply lg:grid-cols-[9.5rem_minmax(0,1fr)_6.5rem];
+  }
+
+  /* Cada filho é um dia e ganha uma coluna, todas da mesma largura. */
+  .month-days {
+    @apply col-span-full row-start-2 grid auto-cols-fr grid-flow-col gap-[2px];
+    @apply lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:gap-[3px];
+  }
+
+  .goal-row {
+    @apply grid gap-x-3 py-4;
+    grid-template:
+      'name value'
+      'bar bar'
+      'status deadline'
+      'habits habits' / minmax(0, 1fr) auto;
+  }
+
+  @media (width >= 64rem) {
+    .goal-row {
+      @apply min-h-20 content-center gap-x-7 py-3 hover:bg-soft;
+      grid-template:
+        'name bar status value'
+        'habits bar deadline value' / 14.5rem minmax(0, 1fr) 13.5rem 7rem;
+    }
   }
 }

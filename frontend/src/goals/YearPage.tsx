@@ -18,7 +18,7 @@ export function YearPage() {
     <>
       <GoalsHeader />
       {goalsInWindow.length > 0 && <YearChart goals={goalsInWindow} />}
-      <h2 className="text-lg leading-snug font-bold">{lead}</h2>
+      <h2 className="text-lg leading-snug font-semibold">{lead}</h2>
       {rest && <p>{rest}</p>}
     </>
   )

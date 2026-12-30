@@ -53,36 +53,39 @@ export function MeasurePanel({ goal, measure, onGoalChange }: Props) {
     <>
       {measure.name !== goal.name && <p className="text-muted">{measure.name}</p>}
       <h1 className="title">{headline(goal, measure)}</h1>
-      <PaceChart goal={goal} measure={measure} />
+      <div className="two-columns">
+        <PaceChart goal={goal} measure={measure} />
+        <div className="flex flex-1 flex-col lg:mt-4">
+          <p aria-live="polite">
+            {!openForm && (
+              <>
+                <strong className={TONE_CLASS[message.tone]}>{message.lead}</strong> {message.rest}
+              </>
+            )}
+          </p>
 
-      <p aria-live="polite">
-        {!openForm && (
-          <>
-            <strong className={TONE_CLASS[message.tone]}>{message.lead}</strong> {message.rest}
-          </>
-        )}
-      </p>
-
-      {openForm ? (
-        <EntryForm
-          goal={goal}
-          measure={measure}
-          entry={openForm === 'new' ? undefined : openForm}
-          onSaved={showResult}
-          onDeleted={showDeletion}
-          onCancel={closeForm}
-        />
-      ) : (
-        <>
-          <ChangeDeadlineLink goal={goal} />
-          <EntryHistory goal={goal} measure={measure} onCorrect={setOpenForm} />
-          {measure.pace.situation !== 'NOT_STARTED' && (
-            <button ref={registerButton} className="button mt-auto" onClick={() => setOpenForm('new')}>
-              Registrar
-            </button>
+          {openForm ? (
+            <EntryForm
+              goal={goal}
+              measure={measure}
+              entry={openForm === 'new' ? undefined : openForm}
+              onSaved={showResult}
+              onDeleted={showDeletion}
+              onCancel={closeForm}
+            />
+          ) : (
+            <>
+              <ChangeDeadlineLink goal={goal} />
+              <EntryHistory goal={goal} measure={measure} onCorrect={setOpenForm} />
+              {measure.pace.situation !== 'NOT_STARTED' && (
+                <button ref={registerButton} className="button mt-auto" onClick={() => setOpenForm('new')}>
+                  Registrar
+                </button>
+              )}
+            </>
           )}
-        </>
-      )}
+        </div>
+      </div>
     </>
   )
 }
@@ -129,7 +132,9 @@ function EntryHistory({ goal, measure, onCorrect }: EntryHistoryProps) {
                   {formatShortDay(entry.date, goal.today)}
                 </button>
               </td>
-              <td className="py-2 pr-5 font-bold whitespace-nowrap text-ink">{formatValue(entry.value, measure.unit)}</td>
+              <td className="py-2 pr-5 font-semibold whitespace-nowrap text-ink">
+                {formatValue(entry.value, measure.unit)}
+              </td>
               <td className="w-full py-2 wrap-anywhere">{entry.note}</td>
             </tr>
           ))}

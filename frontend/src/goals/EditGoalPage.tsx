@@ -111,7 +111,7 @@ function EditGoalForm({ goal }: { goal: Goal }) {
   }
 
   return (
-    <form className="flex flex-1 flex-col gap-4" onSubmit={submit} onChange={() => setConfirming(undefined)}>
+    <form className="narrow gap-4" onSubmit={submit} onChange={() => setConfirming(undefined)}>
       <h1 className="title">Editar meta</h1>
 
       <label className="field">
@@ -202,7 +202,7 @@ function StepsFields({ steps, today, onChange }: StepsFieldsProps) {
   return (
     <fieldset className="border-t border-line pt-4">
       <legend className="sr-only">Etapas</legend>
-      <h2 className="mb-3 text-lg font-bold">Etapas</h2>
+      <h2 className="mb-3 text-lg font-semibold">Etapas</h2>
       <ol className="flex flex-col gap-3">
         {steps.map((step, index) => (
           <li key={step.key}>

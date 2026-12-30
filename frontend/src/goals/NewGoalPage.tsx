@@ -58,7 +58,7 @@ export function NewGoalPage() {
   }
 
   return (
-    <form className="flex flex-1 flex-col gap-4" onSubmit={submit}>
+    <form className="narrow gap-4" onSubmit={submit}>
       <h1 className="title">Nova meta</h1>
 
       <label className="field">
@@ -97,7 +97,7 @@ export function NewGoalPage() {
       </div>
 
       <fieldset>
-        <legend className="mb-1.5 font-semibold">Como medir</legend>
+        <legend className="mb-1.5 font-medium">Como medir</legend>
         <div className="flex gap-6">
           <Choice text="Números" checked={!usesSteps} onChoose={() => chooseSteps(false)} />
           <Choice text="Etapas" checked={usesSteps} onChoose={() => chooseSteps(true)} />

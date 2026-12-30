@@ -1,15 +1,18 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Link, useOutletContext, useParams } from 'react-router'
-import { addDays, formatDayTitle, formatHours } from '../format.ts'
+import { formatDayTitle, formatHours, weekdayLetter } from '../format.ts'
 import { DOUBLE_TAP_PAUSE } from '../goals/Confirmation.tsx'
 import type { GoalsContext } from '../goals/GoalsLayout.tsx'
+import { GoalTimeline } from '../goals/GoalTimeline.tsx'
 import { registerLinks } from '../goals/RegisterPage.tsx'
 import { useFailure } from '../goals/useFailure.ts'
-import { goalsMessage, MOODS } from '../messages.ts'
-import type { DayLog, GoalSummary, Habit, Month } from '../types.ts'
-import { isActiveOn } from './habitPeriod.ts'
 import { LoadFailure } from '../LoadFailure.tsx'
+import { findMostBehind, goalsMessage, MOODS } from '../messages.ts'
+import type { DayLog, GoalSummary, Habit, Month } from '../types.ts'
+import { MoodDot, SleepBar } from './DayMarks.tsx'
+import { dayKind, isActiveOn, KIND_CLASS } from './habitPeriod.ts'
 import { MoodFace } from './MoodFace.tsx'
+import { loadWithPastDays, pastDaysOf } from './pastDays.ts'
 import { save, trackSave } from './requests.ts'
 import { useLoaded } from './useLoaded.ts'
 import { useToday } from './useToday.ts'
@@ -18,7 +21,7 @@ import { useToday } from './useToday.ts'
 const USUAL_SLEEP = 8
 const MAX_SLEEP = 24
 
-/** Tela inicial. Aberta pelo mês, é a mesma tela em um dia que já passou. */
+/** Tela inicial. Aberta pelo mês ou por uma data do quadro, é a mesma tela em um dia que já passou. */
 export function DayPage() {
   const today = useToday()
   const day = useParams().day ?? today
@@ -27,9 +30,7 @@ export function DayPage() {
 
 function Day({ day, today }: { day: string; today: string }) {
   const { goals } = useOutletContext<GoalsContext>()
-  const { data: month, setData: setMonth, error: loadError, reload } = useLoaded<Month>(
-    `/api/months/${day.slice(0, 7)}`,
-  )
+  const { data: month, setData: setMonth, error: loadError, reload } = useLoaded(() => loadWithPastDays(day))
   const { error, setError, fail } = useFailure(formatDayTitle(day, today))
   const [busy, setBusy] = useState<string[]>([])
   const isToday = day === today
@@ -37,8 +38,13 @@ function Day({ day, today }: { day: string; today: string }) {
   if (loadError) return <LoadFailure message={loadError} onRetry={reload} />
   if (!month) return <div aria-busy="true" />
 
-  const log = month.days.find((saved) => saved.day === day) ?? { day, mood: null, sleepHours: null }
+  const logOf = (wanted: string): DayLog =>
+    month.days.find((saved) => saved.day === wanted) ?? { day: wanted, mood: null, sleepHours: null }
+  const log = logOf(day)
   const habits = month.habits.filter((habit) => isActiveOn(habit, day))
+  const doneCount = habits.filter((habit) => habit.days.includes(day)).length
+  const pastDays = pastDaysOf(day)
+  const pastLogs = pastDays.map(logOf)
 
   /** Ignora o segundo toque de um toque duplo, que desfaria o primeiro. */
   async function toggle(key: string, send: () => Promise<void>, change: (month: Month) => Month) {
@@ -80,53 +86,61 @@ function Day({ day, today }: { day: string; today: string }) {
 
   return (
     <>
-      <div className="mb-5 flex items-baseline justify-between gap-4">
+      <div className="mb-4 flex items-center justify-between gap-4 lg:mb-6">
         <h1 className="title">{formatDayTitle(day, today)}</h1>
         {isToday ? (
-          <Link className="link shrink-0 text-sm" to={`/mes/dia/${addDays(today, -1)}`}>
-            Ontem
+          <Link className="quiet-button" to="/hoje/habitos">
+            Editar<span className="max-lg:sr-only"> hábitos</span>
           </Link>
         ) : (
-          <Link className="link shrink-0 text-sm" to={`/mes/${day.slice(0, 7)}`} state={{ day }}>
+          <Link className="quiet-button" to={`/mes/${day.slice(0, 7)}`} state={{ day }}>
             Voltar ao mês
           </Link>
         )}
       </div>
 
+      <div className="board-row">
+        <span />
+        {pastDays.map((pastDay) => (
+          <PastDayLink key={pastDay} day={pastDay} today={today} />
+        ))}
+        <p className="board-today min-h-14 flex-col justify-center rounded-t-[14px] text-sm leading-snug text-muted">
+          <span className="text-base font-semibold text-ink">{isToday ? 'Hoje' : `Dia ${Number(day.slice(8))}`}</span>
+          {habits.length > 0 && `${doneCount} de ${habits.length}`}
+        </p>
+      </div>
       <section aria-labelledby="habits">
-        <div className="mb-2 flex items-baseline justify-between gap-4">
-          <h2 id="habits" className="text-lg font-bold">
-            Hábitos
-          </h2>
-          <Link className="link shrink-0 text-sm" to="/hoje/habitos">
-            Ver e editar
-          </Link>
-        </div>
+        <h2 id="habits" className="sr-only">
+          Hábitos
+        </h2>
         {habits.length === 0 && (
-          <p className="border-t border-line py-3">
-            Nenhum hábito neste dia.{' '}
-            <Link className="link" to="/hoje/habitos/novo">
-              Criar hábito
-            </Link>
-          </p>
+          <div className="board-row min-h-15">
+            <p className="col-[1/-2]">
+              Nenhum hábito neste dia.{' '}
+              <Link className="link" to="/hoje/habitos/novo">
+                Criar hábito
+              </Link>
+            </p>
+            <span className="board-today max-lg:rounded-b-[14px]" />
+          </div>
         )}
         <ul>
           {habits.map((habit) => (
-            <li key={habit.id} className="border-t border-line">
-              <HabitButton
-                habit={habit}
-                goalName={goals.find((goal) => goal.id === habit.goalId)?.name}
-                isDone={habit.days.includes(day)}
-                isBusy={busy.includes(`habit-${habit.id}`)}
-                onClick={() => toggleHabit(habit)}
-              />
-            </li>
+            <HabitRow
+              key={habit.id}
+              habit={habit}
+              goalName={goals.find((goal) => goal.id === habit.goalId)?.name}
+              day={day}
+              pastDays={pastDays}
+              isBusy={busy.includes(`habit-${habit.id}`)}
+              onToggle={() => toggleHabit(habit)}
+            />
           ))}
         </ul>
       </section>
+      <SleepField log={log} past={pastLogs} clearError={() => setError('')} onFailure={fail} />
+      <MoodField mood={log.mood} past={pastLogs} isBusy={busy.includes('mood')} onChoose={toggleMood} />
 
-      <MoodField mood={log.mood} isBusy={busy.includes('mood')} onChoose={toggleMood} />
-      <SleepField log={log} clearError={() => setError('')} onFailure={fail} />
       {error && (
         <p className="error mt-3" role="alert">
           {error}
@@ -137,47 +151,120 @@ function Day({ day, today }: { day: string; today: string }) {
   )
 }
 
-type HabitButtonProps = { habit: Habit; goalName?: string; isDone: boolean; isBusy: boolean; onClick: () => void }
-
-function HabitButton({ habit, goalName, isDone, isBusy, onClick }: HabitButtonProps) {
+/** A data no alto do quadro abre aquele dia, para o que se esqueceu de marcar. */
+function PastDayLink({ day, today }: { day: string; today: string }) {
   return (
-    // Enquanto salva, continua habilitado para não perder o foco do teclado; o toque é ignorado.
-    <button
-      className={`flex w-full items-center gap-3 py-2.5 text-left ${isBusy ? 'opacity-60' : ''}`}
-      aria-pressed={isDone}
-      onClick={onClick}
-    >
-      <span
-        className={`flex size-7 shrink-0 items-center justify-center rounded-[7px] ${isDone ? 'bg-good' : 'bg-empty'}`}
-      >
-        {isDone && (
-          <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="white" strokeWidth="2.4" aria-hidden="true">
-            <path d="M3 8.5l3.2 3.2L13 5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        )}
-      </span>
-      <span className="min-w-0 leading-snug">
-        <span className="font-semibold">{habit.name}</span>{' '}
-        {goalName && <span className="block text-sm text-muted">para {goalName}</span>}
-      </span>
-    </button>
+    <Link className="board-past board-date" to={`/mes/dia/${day}`} aria-label={formatDayTitle(day, today)}>
+      {weekdayLetter(day)}
+      <span className="text-sm leading-tight font-medium text-ink">{Number(day.slice(8))}</span>
+    </Link>
   )
 }
 
-type MoodFieldProps = { mood: number | null; isBusy: boolean; onChoose: (level: number) => void }
+type HabitRowProps = {
+  habit: Habit
+  goalName?: string
+  day: string
+  pastDays: string[]
+  isBusy: boolean
+  onToggle: () => void
+}
 
-function MoodField({ mood, isBusy, onChoose }: MoodFieldProps) {
+function HabitRow({ habit, goalName, day, pastDays, isBusy, onToggle }: HabitRowProps) {
+  const isDone = habit.days.includes(day)
+  const nameId = `habit-${habit.id}`
   return (
-    <section className="mt-5" aria-labelledby="mood">
-      <h2 id="mood" className="mb-2 text-lg font-bold">
-        Como foi o dia?
-      </h2>
-      <div className={`grid grid-cols-5 gap-1.5 ${isBusy ? 'opacity-60' : ''}`}>
+    <li className="board-row group min-h-15 border-t first:border-t-0">
+      <p id={nameId} className="min-w-0 py-2 pr-2 leading-tight">
+        <span className="font-medium">{habit.name}</span>{' '}
+        {goalName && <span className="block truncate text-sm text-muted">para {goalName}</span>}
+      </p>
+      {pastDays.map((pastDay) => {
+        const kind = dayKind(habit, pastDay)
+        return (
+          <span
+            key={pastDay}
+            data-testid="past-habit"
+            data-kind={kind}
+            className={`board-past mx-0.5 h-5 rounded-[5px] lg:mx-[3px] lg:h-6.5 lg:rounded-[6px] ${KIND_CLASS[kind]}`}
+          />
+        )
+      })}
+      <span className="board-today max-lg:group-last:rounded-b-[14px]">
+        {/* Enquanto salva, continua habilitado para não perder o foco do teclado; o toque é ignorado. */}
+        <button
+          className={`flex h-11 w-full items-center justify-center gap-2 rounded-[9px] ${
+            isDone ? 'bg-good font-semibold text-white' : 'border-[1.5px] border-quiet bg-white font-medium'
+          } ${isBusy ? 'opacity-60' : ''}`}
+          aria-pressed={isDone}
+          aria-labelledby={nameId}
+          onClick={onToggle}
+        >
+          <svg
+            viewBox="0 0 16 16"
+            className={`size-4 ${isDone ? '' : 'text-quiet lg:hidden'}`}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            aria-hidden="true"
+          >
+            <path d="M3 8.5l3.2 3.2L13 5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span className="max-lg:hidden">{isDone ? 'Feito' : 'Marcar'}</span>
+        </button>
+      </span>
+    </li>
+  )
+}
+
+type FieldRowProps = {
+  id: string
+  name: string
+  note: string
+  past: DayLog[]
+  drawPast: (log: DayLog) => ReactNode
+  isLast?: boolean
+  children: ReactNode
+}
+
+/** Sono ou humor: os dias anteriores no quadro e, na coluna do dia, os botões de registrar. */
+function FieldRow({ id, name, note, past, drawPast, isLast, children }: FieldRowProps) {
+  return (
+    <section className="board-row board-field border-t max-lg:pt-3 lg:min-h-19" aria-labelledby={id}>
+      <div className="pr-2 leading-tight">
+        <h2 id={id} className="font-medium">
+          {name}
+        </h2>
+        <p className="text-sm text-muted">{note}</p>
+      </div>
+      {past.map((log) => (
+        <span key={log.day} className="board-past relative mx-0.5 h-9 lg:mx-[3px] lg:h-11">
+          {drawPast(log)}
+        </span>
+      ))}
+      <div className={`board-today ${isLast ? 'lg:rounded-b-[14px]' : ''}`}>{children}</div>
+    </section>
+  )
+}
+
+type MoodFieldProps = { mood: number | null; past: DayLog[]; isBusy: boolean; onChoose: (level: number) => void }
+
+function MoodField({ mood, past, isBusy, onChoose }: MoodFieldProps) {
+  return (
+    <FieldRow
+      id="mood"
+      name="Humor"
+      note={mood ? MOODS[mood - 1].toLowerCase() : 'sem registro'}
+      past={past}
+      drawPast={(log) => log.mood && <MoodDot mood={log.mood} testId="past-mood" />}
+      isLast
+    >
+      <div className={`grid w-full grid-cols-5 gap-1 ${isBusy ? 'opacity-60' : ''}`}>
         {MOODS.map((name, index) => (
           <button
             key={name}
-            className={`flex h-12 items-center justify-center rounded-[10px] ${
-              mood === index + 1 ? 'bg-good text-white' : 'bg-empty'
+            className={`flex h-12 items-center justify-center rounded-[9px] lg:h-10.5 ${
+              mood === index + 1 ? 'bg-ink text-white' : 'text-muted hover:text-ink max-lg:bg-soft'
             }`}
             aria-label={name}
             aria-pressed={mood === index + 1}
@@ -187,15 +274,14 @@ function MoodField({ mood, isBusy, onChoose }: MoodFieldProps) {
           </button>
         ))}
       </div>
-      <p className="mt-1.5 text-sm text-muted">{mood ? MOODS[mood - 1] : 'Toque em um rosto para registrar.'}</p>
-    </section>
+    </FieldRow>
   )
 }
 
-type SleepFieldProps = { log: DayLog; clearError: () => void; onFailure: (failure: unknown) => void }
+type SleepFieldProps = { log: DayLog; past: DayLog[]; clearError: () => void; onFailure: (failure: unknown) => void }
 
 /** Mostra cada toque na hora e envia um por vez: com vários seguidos, só o último valor precisa chegar. */
-function SleepField({ log, clearError, onFailure }: SleepFieldProps) {
+function SleepField({ log, past, clearError, onFailure }: SleepFieldProps) {
   const [hours, setHours] = useState(log.sleepHours)
   const saved = useRef(log.sleepHours)
   const wanted = useRef(log.sleepHours)
@@ -232,32 +318,36 @@ function SleepField({ log, clearError, onFailure }: SleepFieldProps) {
   }
 
   return (
-    <section className="mt-5" aria-labelledby="sleep">
-      <h2 id="sleep" className="text-lg font-bold">
-        Quanto você dormiu?
-      </h2>
-      <p className="mb-2 text-sm text-muted">Na noite que terminou neste dia.</p>
-      <div className="grid grid-cols-[3.5rem_1fr_3.5rem] items-center gap-2">
-        <button className="step" aria-label="Meia hora a menos" onClick={() => add(-0.5)}>
+    <FieldRow
+      id="sleep"
+      name="Sono"
+      note="na noite anterior"
+      past={past}
+      drawPast={({ sleepHours }) => sleepHours !== null && <SleepBar hours={sleepHours} testId="past-sleep" />}
+    >
+      <div className="grid w-full grid-cols-[auto_1fr_auto] items-center text-center">
+        <button className="step w-14 lg:w-11" aria-label="Meia hora a menos" onClick={() => add(-0.5)}>
           −
         </button>
-        <p className="text-center" aria-live="polite">
-          {hours === null ? (
-            <span className="text-muted">Sem registro</span>
-          ) : (
-            <span className="text-2xl font-bold">{formatHours(hours)}</span>
+        <div className="leading-tight">
+          <p aria-live="polite">
+            {hours === null ? (
+              <span className="text-sm text-muted">Sem registro</span>
+            ) : (
+              <span className="text-xl font-semibold">{formatHours(hours)}</span>
+            )}
+          </p>
+          {hours !== null && (
+            <button className="px-3 py-1 text-xs text-muted underline underline-offset-2" onClick={() => change(null)}>
+              Apagar
+            </button>
           )}
-        </p>
-        <button className="step" aria-label="Meia hora a mais" onClick={() => add(0.5)}>
+        </div>
+        <button className="step w-14 lg:w-11" aria-label="Meia hora a mais" onClick={() => add(0.5)}>
           +
         </button>
       </div>
-      {hours !== null && (
-        <button className="link mt-2 py-1 text-sm" onClick={() => change(null)}>
-          Apagar
-        </button>
-      )}
-    </section>
+    </FieldRow>
   )
 }
 
@@ -265,8 +355,8 @@ function SleepField({ log, clearError, onFailure }: SleepFieldProps) {
 function GoalsToday({ goals }: { goals: GoalSummary[] }) {
   if (goals.length === 0) {
     return (
-      <section className="mt-6 border-t border-line pt-4">
-        <h2 className="text-lg font-bold">Nenhuma meta ainda</h2>
+      <section className="mt-6">
+        <h2 className="text-lg font-semibold">Nenhuma meta ainda</h2>
         <p>
           <Link className="link" to="/metas/nova">
             Criar meta
@@ -277,15 +367,22 @@ function GoalsToday({ goals }: { goals: GoalSummary[] }) {
   }
 
   const { lead, rest } = goalsMessage(goals)
+  const mostBehind = findMostBehind(goals)?.goal
   const links = goals.flatMap(registerLinks)
   // Com uma opção só, não há o que perguntar.
   const { to, state } = links.length === 1 ? links[0] : { to: '/registrar' }
   return (
-    <section className="mt-6 flex flex-1 flex-col border-t border-line pt-4">
-      <h2 className="text-lg leading-snug font-bold">{lead}</h2>
-      <p className="mb-4">{rest}</p>
+    <section className="mt-6 grid items-center gap-x-8 gap-y-4 lg:grid-cols-[minmax(0,1fr)_auto]">
+      <div>
+        <h2 className="text-lg leading-snug font-semibold">{lead}</h2>
+        {mostBehind && <GoalTimeline goal={mostBehind} />}
+        <p className="text-sm text-muted">
+          {mostBehind && 'O traço é hoje. '}
+          {rest}
+        </p>
+      </div>
       {links.length > 0 && (
-        <Link className="button mt-auto text-center" to={to} state={state}>
+        <Link className="button text-center lg:w-auto" to={to} state={state}>
           Registrar progresso
         </Link>
       )}

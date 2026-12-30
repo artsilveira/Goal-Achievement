@@ -85,7 +85,6 @@ test('humor e sono aparecem com a média das horas', async () => {
 
   expect(await screen.findByText('média de 7,3 h')).toBeTruthy()
   expect(screen.getAllByTestId('mood')).toHaveLength(3)
-  expect(screen.getAllByTestId('mood-line')).toHaveLength(1)
   expect(screen.getAllByTestId('sleep')).toHaveLength(2)
 })
 
@@ -110,9 +109,13 @@ test('começa em hoje e os botões andam um dia por vez, sem passar de hoje', as
 test('tocar no quadro escolhe o dia da coluna, e o futuro vira hoje', async () => {
   openMonth(testMonth())
   const chart = await screen.findByTestId('chart')
-  vi.spyOn(chart, 'getBoundingClientRect').mockReturnValue({ left: 20, width: 300 } as DOMRect)
+  // No computador, os nomes ficam ao lado: quem diz onde começa cada dia é a régua.
+  vi.spyOn(screen.getByTestId('axis'), 'getBoundingClientRect').mockReturnValue({ left: 20, width: 300 } as DOMRect)
 
   fireEvent.click(chart, { clientX: 20 + 115 })
+  expect(await summary()).toContain('Sábado, 12 de junho')
+
+  fireEvent.click(chart, { clientX: 5 })
   expect(await summary()).toContain('Sábado, 12 de junho')
 
   fireEvent.click(chart, { clientX: 20 + 299 })

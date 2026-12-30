@@ -227,7 +227,7 @@ function describeOthers(behind: number, onTime: number) {
   return onTime === 1 ? 'A outra meta está no ritmo.' : 'As outras metas estão no ritmo.'
 }
 
-function findMostBehind(goals: GoalSummary[]) {
+export function findMostBehind(goals: GoalSummary[]) {
   return goals
     .flatMap((goal) => columnsOf(goal).map((column) => ({ goal, column })))
     .filter(({ column }) => column.pace.situation === 'BEHIND')

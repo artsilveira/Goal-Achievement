@@ -150,43 +150,43 @@ As condições 2 a 4 valem só para metas de número. Em etapas: "2 semanas adia
 
 ## 5. Telas
 
-O menu do alto tem três itens fixos: Hoje, Mês e Metas. Antes, cada meta era uma aba, e com cinco metas o menu ocupava várias linhas ou sumia para o lado. **(pedido do usuário)**
+O menu tem três itens fixos: Hoje, Mês e Metas. Fica embaixo no celular, perto do polegar, e na lateral no computador. Antes, cada meta era uma aba, e com cinco metas o menu ocupava várias linhas ou sumia para o lado. **(pedido do usuário)**
 
 ### Hoje (tela inicial)
 
 ```
- Hoje  Mês  Metas
- ─────────────────────────────
- Terça, 15 de junho     Ontem
+ Quarta, 30 de dezembro       Editar
 
- Hábitos         Ver e editar
- [✓] Ler
-     para 12 livros
- [ ] Beber água
+              S  D  S  T   Hoje
+             26 27 28 29  2 de 5
+ Ler          █  █  ░  ░   [✓]
+ para 12 livros
+ Beber água   █  █  ░  █   [ ]
 
- Como foi o dia?
+ Sono         ▅  ▆  ▅  ▆
+ [ − ]        7 h 30       [ + ]
+ Humor        ·  ˙  ·  ˙
  [ :( ] [ :/ ] [ :| ] [ :) ] [ :D ]
 
- Quanto você dormiu?
- [ − ]     7 h 30      [ + ]
-
- Gramática está 13 semanas atrás do ritmo
- As outras metas estão no ritmo.
+ 12 livros está 9 semanas atrás do ritmo
+ ██████░░░░░░│░░░░░░░░░░░░░░░░░░░░
+ O traço é hoje. As outras metas estão no ritmo.
  [ Registrar progresso ]
 ```
 
-Junta o que se registra todo dia. **(pedido do usuário; o desenho é escolha minha)**
+Junta o que se registra todo dia. É um quadro: cada linha é um hábito, o sono ou o humor, e a última coluna é hoje, onde tudo se marca. **(pedido do usuário; o desenho é escolha minha, aprovado em uma proposta clicável)**
 
+- Os dias anteriores ficam ao lado, para dar contexto a quem marca: 14 no computador, 6 no celular e 4 nos celulares mais estreitos.
 - Um toque marca o hábito, outro desmarca. Só aparecem os hábitos que valem naquele dia, cada um com a meta a que serve.
 - Tocar de novo no mesmo humor limpa.
 - O primeiro toque no sono registra 8 horas, e os seguintes mudam meia hora. Cada toque é salvo sozinho, sem botão de salvar.
-- No fim, uma frase fala da medida mais atrasada e resume as outras metas. **Registrar progresso** pergunta em qual meta e abre o registro nela. Com uma opção só, vai direto.
-- "Ontem" abre a mesma tela no dia anterior, para o que se esqueceu de marcar. Os outros dias se corrigem pela tela Mês.
+- No fim, uma frase fala da medida mais atrasada, com a barra da meta, e resume as outras metas. **Registrar progresso** pergunta em qual meta e abre o registro nela. Com uma opção só, vai direto.
+- Tocar em uma data no alto do quadro abre a mesma tela naquele dia, para o que se esqueceu de marcar. Os dias mais antigos se corrigem pela tela Mês.
 - Os quadros de resumo do Habit Tracker não vieram: a tela responde "o que falta hoje?", e não "quanto somei?".
 
 ### Hábitos
 
-Abre por "Ver e editar" na tela Hoje. Responde "eu faço isso com frequência?". Era a tela Frequência, com um quadro por meta. Os dias marcados nela viraram hábitos ligados às mesmas metas. **(pedido do usuário; os detalhes são escolha minha)**
+Abre por "Editar hábitos" na tela Hoje ("Editar", no celular). Responde "eu faço isso com frequência?". Era a tela Frequência, com um quadro por meta. Os dias marcados nela viraram hábitos ligados às mesmas metas. **(pedido do usuário; os detalhes são escolha minha)**
 
 - Progresso e frequência são coisas diferentes: quem lê todo dia conclui um livro por mês.
 - Uma frase diz se hoje já foi, qual foi a última vez e quantos dos últimos 28 dias foram feitos, com a média por semana. Hábito mais novo conta desde o início.
@@ -200,30 +200,34 @@ Abre por "Ver e editar" na tela Hoje. Responde "eu faço isso com frequência?".
 
 ```
  Junho de 2027            ‹  ›
- 1    5    10   15   20   25   30
+ 1    5   [10]  15   20   25   30
  Ler                    12 de 15
  ██░█████░██░██░▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯
- Humor
-  ·─·   ·─·─·
-     ·─·     ·
+ Humor                bem no alto
+  · ·   · · ·
+     · ·     ·
  Sono             média de 7,1 h
  ▅▆▅▇▅▃▅▆▅▅▆▇▅▅▆
- ─────────────────────────────
- Quinta, 10 de junho      ‹  ›
- Dormiu 7 h 30. Humor: bem.
- Fez: Ler e Treinar.
- Corrigir este dia
+ ┌─────────────────────────────┐
+  Quinta, 10 de junho
+  Fez: Ler e Treinar.
+  Dormiu 7 h 30. Humor: bem.
+  ‹  ›  [ Corrigir este dia ]
+ └─────────────────────────────┘
 ```
 
 - Hábitos, humor e sono usam a mesma coluna para o mesmo dia. Assim dá para ver, de cima a baixo, se uma noite ruim veio com humor baixo e hábitos sem fazer. **(escolha minha)**
 - Cada hábito conta os dias feitos entre os que já valiam no mês, sem contar o futuro.
-- A linha do humor liga só dias seguidos. Um dia sem registro deixa um vão, e não um valor inventado.
+- O humor é um ponto por dia, mais alto quando melhor. Um dia sem registro deixa um vão, e não um valor inventado.
+- O verde é só para hábito feito. Humor e sono são cinza, para não parecerem acerto ou erro.
+- O dia escolhido aparece escuro na régua, no humor e no sono, e com contorno nos hábitos.
 - Tocar em uma coluna, ou nos botões de dia, mostra o resumo daquele dia e leva a corrigi-lo.
 
 ### Metas
 
 Lista de todas as metas, uma por linha, e o caminho para abrir cada uma ou criar outra. **(pedido do usuário; o desenho é escolha minha)** Uma troca no alto alterna entre a lista e o gráfico do ano.
 
+- No computador, nome, barra, situação e valor ficam lado a lado, em colunas alinhadas. No celular, um embaixo do outro.
 - Cada linha tem nome, valor atual e alvo, a situação e o prazo. Os hábitos em andamento ligados à meta vêm embaixo: "Ler: 23 dos últimos 28 dias".
 - A barra vai do início ao prazo da meta e é preenchida até a data equivalente, como a coluna do gráfico do ano. Um traço marca hoje, e a barra atrasada é vermelha. Com várias medidas, há uma barra para cada.
 - A situação vem em tempo ("14 semanas atrás do ritmo"), e não em kg ou notas, para dar para comparar metas diferentes. Com várias medidas, diz qual é a mais atrasada.
@@ -298,13 +302,17 @@ Limpo e neutro, sem tema. Três estilos temáticos foram mostrados e recusados, 
 | Fundo | `#ffffff` |
 | Texto e botão principal | `#1c2b33` |
 | Texto secundário | `#55656d` |
-| Coluna vazia, dia sem fazer | `#e9eeed` |
-| Linhas | `#cfd8d6` |
+| Dias anteriores de sono e humor, contorno de botões e campos | `#7f8f94` |
+| Coluna vazia, dia sem fazer | `#e6ebea` |
+| Linhas | `#dfe5e4` |
+| Menu lateral, coluna de hoje, dia escolhido | `#f3f6f5` |
 | No ritmo, feito | `#17635b` |
 | Atrasado | `#b3391f` |
 | Fonte | Archivo, hospedada no próprio app, com números de largura fixa |
 
-A situação nunca depende só da cor: há sempre um texto ou a posição em relação à linha de hoje. No computador, a mesma coluna fica centralizada, sem um layout próprio. **(escolha minha)**
+A situação nunca depende só da cor: há sempre um texto ou a posição em relação à linha de hoje. O negrito fica só nos títulos, nos valores e no que está selecionado.
+
+No computador (a partir de 1024px), o conteúdo usa a largura da tela: os quadros mostram mais dias, a meta aberta põe o gráfico ao lado dos registros, e os formulários continuam estreitos. Antes, a coluna do celular ficava centralizada e dois terços da tela sobravam. **(pedido do usuário; o desenho é escolha minha)**
 
 ## 6. Como será construído
 

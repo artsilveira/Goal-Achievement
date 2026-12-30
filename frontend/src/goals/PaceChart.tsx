@@ -45,7 +45,7 @@ export function PaceChart({ goal, measure }: Props) {
               </text>
             )}
             {showToday && (
-              <text x={Math.min(width - 12, Math.max(12, todayX))} y={HEIGHT + 16} textAnchor="middle" className="fill-ink font-semibold">
+              <text x={Math.min(width - 12, Math.max(12, todayX))} y={HEIGHT + 16} textAnchor="middle" className="fill-ink font-medium">
                 hoje
               </text>
             )}

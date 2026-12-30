@@ -4,7 +4,7 @@ import { TONE_CLASS } from '../goals/MeasurePanel.tsx'
 import { frequencyMessage } from '../messages.ts'
 import type { Habit } from '../types.ts'
 import { gridDays, monthLabels, WEEKS } from './frequencyGrid.ts'
-import { isActiveOn } from './habitPeriod.ts'
+import { dayKind, isActiveOn, KIND_CLASS } from './habitPeriod.ts'
 import { LoadFailure } from '../LoadFailure.tsx'
 import { useHabits } from './useHabits.ts'
 
@@ -17,7 +17,7 @@ export function HabitsPage() {
 
   if (habits.length === 0) {
     return (
-      <div className="flex flex-1 flex-col justify-center">
+      <div className="narrow justify-center">
         <h1 className="title mb-2">Crie seu primeiro hábito</h1>
         <p className="mb-6 text-muted">
           O que você quer fazer no dia a dia, como ler ou treinar. Pode servir a uma meta ou não.
@@ -31,17 +31,19 @@ export function HabitsPage() {
 
   return (
     <>
-      <div className="mb-4 flex items-baseline justify-between gap-4">
+      <div className="mb-4 flex items-center justify-between gap-4 lg:mb-6">
         <h1 className="title">Seus hábitos</h1>
-        <Link className="link shrink-0 text-sm" to="/hoje/habitos/novo">
+        <Link className="quiet-button" to="/hoje/habitos/novo">
           Novo hábito
         </Link>
       </div>
-      {habits
-        .toSorted((one, other) => Number(hasStopped(one)) - Number(hasStopped(other)))
-        .map((habit) => (
-          <HabitPanel key={habit.id} habit={habit} />
-        ))}
+      <div className="lg:grid lg:grid-cols-2 lg:gap-x-14">
+        {habits
+          .toSorted((one, other) => Number(hasStopped(one)) - Number(hasStopped(other)))
+          .map((habit) => (
+            <HabitPanel key={habit.id} habit={habit} />
+          ))}
+      </div>
     </>
   )
 }
@@ -59,7 +61,7 @@ function HabitPanel({ habit }: { habit: Habit }) {
   return (
     <section className="border-t border-line pt-4 pb-6" aria-labelledby={`habit-${id}`}>
       <div className="flex items-baseline justify-between gap-4">
-        <h2 id={`habit-${id}`} className="min-w-0 text-lg leading-snug font-bold">
+        <h2 id={`habit-${id}`} className="min-w-0 text-lg leading-snug font-semibold">
           {name}
         </h2>
         <Link className="link shrink-0 text-sm" to={`/hoje/habitos/${id}`} aria-label={`Editar ${name}`}>
@@ -77,10 +79,9 @@ function HabitPanel({ habit }: { habit: Habit }) {
 
 /** Uma coluna por semana, de domingo a sábado. O verde é um só: o dia foi feito ou não foi. */
 function FrequencyGrid({ habit }: { habit: Habit }) {
-  const { startDate, today } = habit
-  const doneDays = new Set(habit.days)
+  const { today } = habit
   const days = gridDays(today)
-  const doneCount = days.filter((day) => doneDays.has(day)).length
+  const doneCount = days.filter((day) => habit.days.includes(day)).length
   const gridTemplateColumns = `repeat(${WEEKS}, minmax(0, 1fr))`
 
   return (
@@ -98,15 +99,9 @@ function FrequencyGrid({ habit }: { habit: Habit }) {
       </div>
       <div className="grid grid-flow-col grid-rows-7 gap-[3px]" style={{ gridTemplateColumns }}>
         {days.map((day) => (
-          <span key={day} className={`aspect-square rounded-[2px] ${cellClass(day, startDate, doneDays)}`} />
+          <span key={day} className={`aspect-square rounded-[2px] ${KIND_CLASS[dayKind(habit, day)]}`} />
         ))}
       </div>
     </div>
   )
-}
-
-/** Antes do início o hábito não existia, então o dia não conta como falta. */
-function cellClass(day: string, startDate: string, doneDays: Set<string>) {
-  if (day < startDate) return 'border border-empty'
-  return doneDays.has(day) ? 'bg-good' : 'bg-empty'
 }

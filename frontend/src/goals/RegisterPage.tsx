@@ -11,7 +11,7 @@ export function RegisterPage() {
   if (options.length === 0) return <Navigate to="/hoje" replace />
 
   return (
-    <>
+    <div className="narrow">
       <h1 className="title mb-4">O que você quer registrar?</h1>
       <ul className="mb-4">
         {options.map(({ goal, links }) => (
@@ -29,7 +29,7 @@ export function RegisterPage() {
       <Link className="mt-auto py-3 text-center text-muted" to="/hoje" replace>
         Cancelar
       </Link>
-    </>
+    </div>
   )
 }
 

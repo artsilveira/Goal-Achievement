@@ -49,7 +49,7 @@ test('cada meta é uma linha com valor, situação e prazo', async () => {
   await openGoals(benchPress().goal, english, stepGoal(6))
 
   expect(rows().map((row) => row.textContent)).toEqual([
-    'Supino33 kg de 408 semanas atrás do ritmo.até dez',
+    'Supino33 de 40 kg8 semanas atrás do ritmo.até dez',
     'Inglês2 medidasGramática: 13 semanas atrás do ritmo.até dez',
     'Dev6 de 12 etapas2 semanas adiante do ritmo.até dez',
   ])

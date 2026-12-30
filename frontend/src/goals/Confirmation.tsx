@@ -27,7 +27,7 @@ export function Confirmation({ question, action, busy, onConfirm, onCancel }: Pr
 
   return (
     <div ref={box} role="group" aria-labelledby={id} tabIndex={-1} className="outline-none">
-      <p id={id} className="mb-3 font-semibold wrap-anywhere">
+      <p id={id} className="mb-3 font-medium wrap-anywhere">
         {question} Não dá para desfazer.
       </p>
       <button type="button" className="button" disabled={busy || !ready} onClick={onConfirm}>

@@ -71,6 +71,11 @@ export function formatDayTitle(day: string, today: string) {
   return `${capitalize(formatWeekday(day).replace('-feira', ''))}, ${formatDay(day, today)}`
 }
 
+/** "T" de terça, para o alto do quadro de dias. */
+export function weekdayLetter(day: string) {
+  return capitalize(formatWeekday(day)).charAt(0)
+}
+
 /** Recebe AAAA-MM: "Junho de 2027" */
 export function formatMonthTitle(month: string) {
   return `${capitalize(monthFormat.format(new Date(month)))} de ${month.slice(0, 4)}`

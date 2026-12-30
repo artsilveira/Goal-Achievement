@@ -24,8 +24,9 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-function openDay(month: Month, { path = '/hoje', goals = [] as GoalSummary[] } = {}) {
-  requestMock.mockResolvedValueOnce(month)
+/** Aceita dois meses quando os dias anteriores começam no mês passado: ele vem primeiro. */
+function openDay(months: Month | Month[], { path = '/hoje', goals = [] as GoalSummary[] } = {}) {
+  for (const month of [months].flat()) requestMock.mockResolvedValueOnce(month)
   render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
@@ -41,6 +42,7 @@ function openDay(month: Month, { path = '/hoje', goals = [] as GoalSummary[] } =
 }
 
 const button = (name: string | RegExp) => screen.findByRole('button', { name })
+const kindsOf = (cells: HTMLElement[]) => cells.map((cell) => cell.getAttribute('data-kind'))
 const isPressed = (element: HTMLElement) => element.getAttribute('aria-pressed') === 'true'
 const pauseAfterTap = () => act(() => new Promise((resolve) => setTimeout(resolve, DOUBLE_TAP_PAUSE + 50)))
 
@@ -99,6 +101,68 @@ test('cada hábito mostra a meta a que serve, e só os do dia aparecem', async (
   expect(await button('Ler para 12 livros')).toBeTruthy()
   expect(await button('Último dia')).toBeTruthy()
   expect(screen.queryByRole('button', { name: /Parou|Começa/ })).toBeNull()
+})
+
+test('cada hábito mostra os 14 dias anteriores', async () => {
+  openDay(testMonth({ habits: [testHabit({ startDate: '2027-06-03', days: ['2027-06-03', '2027-06-14', TODAY] })] }))
+  await button('Ler')
+
+  const kinds = kindsOf(screen.getAllByTestId('past-habit'))
+  expect(kinds).toHaveLength(14)
+  expect(kinds.slice(0, 4)).toEqual(['off', 'off', 'done', 'missed'])
+  expect(kinds.at(-1)).toBe('done')
+})
+
+test('sono e humor dos dias anteriores aparecem só onde há registro', async () => {
+  openDay(
+    testMonth({
+      days: [
+        { day: '2027-06-13', mood: 2, sleepHours: null },
+        { day: '2027-06-14', mood: 5, sleepHours: 6 },
+        { day: TODAY, mood: 3, sleepHours: 8 },
+      ],
+    }),
+  )
+  await button('Ler')
+
+  expect(screen.getAllByTestId('past-sleep').map((bar) => bar.style.height)).toEqual(['50%'])
+  expect(screen.getAllByTestId('past-mood')).toHaveLength(2)
+})
+
+test('no começo do mês, os dias anteriores vêm também do mês passado', async () => {
+  openDay(
+    [
+      testMonth({
+        habits: [testHabit({ days: ['2027-05-31'] }), testHabit({ id: 2, name: 'Parou', endDate: '2027-05-31' })],
+        days: [{ day: '2027-05-31', mood: 4, sleepHours: 7 }],
+      }),
+      testMonth({ habits: [testHabit({ days: ['2027-06-01'] })] }),
+    ],
+    { path: '/mes/dia/2027-06-02' },
+  )
+  await button('Ler')
+
+  expect(requestMock.mock.calls.map(([path]) => path)).toEqual(['/api/months/2027-05', '/api/months/2027-06'])
+  expect(kindsOf(screen.getAllByTestId('past-habit')).slice(-3)).toEqual(['missed', 'done', 'done'])
+  expect(screen.getAllByTestId('past-mood')).toHaveLength(1)
+})
+
+test('tocar em uma data abre aquele dia para corrigir', async () => {
+  openDay(testMonth())
+
+  const yesterday = await screen.findByRole('link', { name: 'Segunda, 14 de junho' })
+
+  expect(yesterday.getAttribute('href')).toBe('/mes/dia/2027-06-14')
+})
+
+test('a coluna do dia conta os hábitos feitos', async () => {
+  const user = openDay(testMonth({ habits: [testHabit({ days: [TODAY] }), testHabit({ id: 2, name: 'Treinar' })] }))
+  expect(await screen.findByText('1 de 2')).toBeTruthy()
+
+  requestMock.mockResolvedValueOnce(undefined)
+  await user.click(await button('Treinar'))
+
+  expect(screen.getByText('2 de 2')).toBeTruthy()
 })
 
 test('sem hábitos, convida a criar um', async () => {
@@ -196,8 +260,17 @@ test('hoje mostra como estão as metas e leva a registrar', async () => {
   openDay(testMonth(), { goals: [benchPress().goal, stepGoal(6)] })
 
   expect(await screen.findByRole('heading', { name: 'Supino está 8 semanas atrás do ritmo' })).toBeTruthy()
-  expect(screen.getByText('A outra meta está no ritmo.')).toBeTruthy()
+  expect(screen.getByText(/A outra meta está no ritmo\.$/)).toBeTruthy()
+  // Só a mais atrasada ganha barra; a lista completa fica em Metas.
+  expect(screen.getAllByTestId('fill')).toHaveLength(1)
   expect(screen.getByRole('link', { name: 'Registrar progresso' }).getAttribute('href')).toBe('/registrar')
+})
+
+test('com tudo no ritmo, não há barra de atraso', async () => {
+  openDay(testMonth(), { goals: [stepGoal(6)] })
+
+  expect(await screen.findByRole('heading', { name: 'Tudo no ritmo' })).toBeTruthy()
+  expect(screen.queryByTestId('fill')).toBeNull()
 })
 
 const english = testGoal([{ name: 'Gramática' }, { name: 'Vocabulário' }], { id: 2, name: 'Inglês' })
@@ -242,7 +315,7 @@ test('na virada do dia, a tela passa para o dia novo', async () => {
   openDay(testMonth())
   expect(await screen.findByRole('heading', { name: 'Terça, 15 de junho' })).toBeTruthy()
   vi.setSystemTime(new Date('2027-07-01T12:00:00Z'))
-  requestMock.mockResolvedValueOnce(testMonth())
+  requestMock.mockResolvedValueOnce(testMonth()).mockResolvedValueOnce(testMonth())
 
   await act(async () => {})
   await act(async () => fireEvent(document, new Event('visibilitychange')))

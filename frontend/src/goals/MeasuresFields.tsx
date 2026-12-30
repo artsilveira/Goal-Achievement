@@ -69,7 +69,7 @@ function MeasureFields({ title, measure, errors, onChange, removeButton }: Measu
     <fieldset className="flex flex-col gap-4 border-t border-line pt-4">
       <legend className="sr-only">{title}</legend>
       <div className="flex items-baseline justify-between">
-        <h2 className="text-lg font-bold">{title}</h2>
+        <h2 className="text-lg font-semibold">{title}</h2>
         {removeButton}
       </div>
       <div className="grid grid-cols-[1fr_8rem] items-end gap-3">

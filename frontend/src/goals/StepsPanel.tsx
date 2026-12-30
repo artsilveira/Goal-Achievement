@@ -42,33 +42,39 @@ export function StepsPanel({ goal, onGoalChange }: Props) {
       <h1 ref={heading} tabIndex={-1} className="title">
         {stepsHeadline(goal)}
       </h1>
-      <StepsBar goal={goal} />
-      <p aria-live="polite">
-        <strong className={TONE_CLASS[tone]}>{lead}</strong> {rest}
-      </p>
-      <ChangeDeadlineLink goal={goal} />
-      <StepList
-        goal={goal}
-        nextStep={nextStep}
-        canChange={hasStarted}
-        busy={busy}
-        onComplete={(step) => changeStep(step, 'PUT')}
-        onReopen={(step) => changeStep(step, 'DELETE')}
-      />
-      {(error || (nextStep && hasStarted)) && (
-        <div className="sticky bottom-0 mt-auto bg-white pt-3 pb-4">
-          {error && (
-            <p className="error mb-3" role="alert">
-              {error}
-            </p>
-          )}
-          {nextStep && (
-            <button className="button" disabled={busy} onClick={() => changeStep(nextStep, 'PUT')}>
-              Concluir próxima etapa
-            </button>
+      <div className="two-columns">
+        <div>
+          <StepsBar goal={goal} />
+          <p aria-live="polite">
+            <strong className={TONE_CLASS[tone]}>{lead}</strong> {rest}
+          </p>
+          <ChangeDeadlineLink goal={goal} />
+        </div>
+        <div className="flex flex-1 flex-col">
+          <StepList
+            goal={goal}
+            nextStep={nextStep}
+            canChange={hasStarted}
+            busy={busy}
+            onComplete={(step) => changeStep(step, 'PUT')}
+            onReopen={(step) => changeStep(step, 'DELETE')}
+          />
+          {(error || (nextStep && hasStarted)) && (
+            <div className="sticky bottom-14 mt-auto bg-white pt-3 pb-4 lg:bottom-0">
+              {error && (
+                <p className="error mb-3" role="alert">
+                  {error}
+                </p>
+              )}
+              {nextStep && (
+                <button className="button" disabled={busy} onClick={() => changeStep(nextStep, 'PUT')}>
+                  Concluir próxima etapa
+                </button>
+              )}
+            </div>
           )}
         </div>
-      )}
+      </div>
     </>
   )
 }
@@ -103,7 +109,7 @@ function StepsBar({ goal }: { goal: Goal }) {
       </div>
       {showsToday && (
         <>
-          <span className="absolute top-0 text-xs font-bold whitespace-nowrap" style={todayPosition}>
+          <span className="absolute top-0 text-xs font-semibold whitespace-nowrap" style={todayPosition}>
             hoje
           </span>
           <span data-testid="today" className="absolute top-5 bottom-0 w-0.5 bg-ink" style={todayPosition} />
@@ -143,7 +149,7 @@ function StepList({ goal, nextStep, canChange, busy, onComplete, onReopen }: Ste
       <ul ref={list}>
         {pending.map((step) => (
           <li key={step.id} className="flex items-center justify-between gap-4 border-t border-line py-1">
-            <span className={`min-w-0 py-2 ${step === nextStep ? 'font-bold' : ''}`}>{step.name}</span>
+            <span className={`min-w-0 py-2 ${step === nextStep ? 'font-semibold' : ''}`}>{step.name}</span>
             {step === nextStep ? (
               <span className="shrink-0 text-sm text-muted">próxima</span>
             ) : (
