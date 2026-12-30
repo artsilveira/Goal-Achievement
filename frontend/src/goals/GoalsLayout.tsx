@@ -71,14 +71,14 @@ export function GoalsLayout({ onLeave }: { onLeave: () => void }) {
     <div className="page">
       <header className="mb-5 flex gap-4 border-b border-line">
         <nav className="flex flex-1 gap-5" aria-label="Principal">
-          <NavLink className="tab" to="/ano">
-            Ano
+          <NavLink className="tab" to="/hoje">
+            Hoje
+          </NavLink>
+          <NavLink className="tab" to="/mes">
+            Mês
           </NavLink>
           <NavLink className="tab" to="/metas">
             Metas
-          </NavLink>
-          <NavLink className="tab" to="/frequencia">
-            Frequência
           </NavLink>
         </nav>
         <button className="shrink-0 pt-1 pb-2.5 text-muted" onClick={onLeave}>

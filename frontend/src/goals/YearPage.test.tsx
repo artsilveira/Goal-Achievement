@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router'
 import { expect, test } from 'vitest'
@@ -8,10 +8,10 @@ import { YearPage } from './YearPage.tsx'
 
 function openYear(...goals: GoalSummary[]) {
   render(
-    <MemoryRouter initialEntries={['/metas']}>
+    <MemoryRouter initialEntries={['/metas/ano']}>
       <Routes>
         <Route path="/metas" element={<Outlet context={{ goals }} />}>
-          <Route index element={<YearPage />} />
+          <Route path="ano" element={<YearPage />} />
           <Route path=":goalId" element={<p>Meta aberta</p>} />
         </Route>
       </Routes>
@@ -49,7 +49,7 @@ test('meta de etapas é uma coluna só, com o total em cima e as concluídas emb
   expect(within(link).getByText('6 etapas')).toBeTruthy()
 })
 
-test('o título é a frase de destaque', () => {
+test('a frase de destaque diz em que mês a meta mais atrasada está', () => {
   openYear(benchPress().goal, english)
 
   expect(screen.getByRole('heading', { name: 'Gramática ainda está em março' })).toBeTruthy()
@@ -77,7 +77,7 @@ test('o rótulo mostra o alvo, quantas medidas há ou até quando a meta passa d
     benchPress({}, { id: 4 }).goal,
     benchPress({}, { id: 5, deadline: '2028-06-30' }).goal,
   )
-  const [bench, languages, different, endOfYear, long] = screen.getAllByRole('link')
+  const [bench, languages, different, endOfYear, long] = within(screen.getByRole('list')).getAllByRole('link')
 
   expect(within(bench).getByText('40 kg')).toBeTruthy()
   expect(within(bench).getByText('33 kg')).toBeTruthy()
@@ -122,37 +122,9 @@ test('sem metas, convida a criar a primeira', () => {
   expect(screen.getByRole('link', { name: 'Criar meta' }).getAttribute('href')).toBe('/metas/nova')
 })
 
-const registerHref = () => screen.queryByRole('link', { name: 'Registrar progresso' })?.getAttribute('href')
-const upcoming = benchPress(
-  { pace: { current: 30, situation: 'NOT_STARTED' } },
-  { id: 3, startDate: '2027-09-01', situation: 'NOT_STARTED' },
-).goal
+test('a troca marca Ano e leva de volta à lista', () => {
+  openYear(benchPress().goal)
 
-test('registrar progresso pergunta o que registrar quando há mais de uma opção', () => {
-  openYear(benchPress().goal, english)
-  expect(registerHref()).toBe('/registrar')
-})
-
-test('uma meta só, mas com várias medidas, também pergunta', () => {
-  openYear(english)
-  expect(registerHref()).toBe('/registrar')
-})
-
-test('registrar progresso vai direto quando só há uma opção', () => {
-  openYear(benchPress().goal, upcoming)
-  expect(registerHref()).toBe('/metas/1/medidas/1')
-})
-
-test('meta de etapas conta como uma opção', () => {
-  openYear(stepGoal(6))
-  expect(registerHref()).toBe('/metas/3')
-  cleanup()
-
-  openYear(stepGoal(6), benchPress().goal)
-  expect(registerHref()).toBe('/registrar')
-})
-
-test('antes de qualquer meta começar, não há o que registrar', () => {
-  openYear(upcoming)
-  expect(registerHref()).toBeUndefined()
+  expect(screen.getByRole('link', { name: 'Lista' }).getAttribute('href')).toBe('/metas')
+  expect(screen.getByRole('link', { name: 'Ano' }).getAttribute('aria-current')).toBe('page')
 })

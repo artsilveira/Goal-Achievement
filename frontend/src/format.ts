@@ -3,7 +3,6 @@ const calculatedFormat = new Intl.NumberFormat('pt-BR', { maximumFractionDigits:
 const monthFormat = new Intl.DateTimeFormat('pt-BR', { month: 'long', timeZone: 'UTC' })
 const shortMonthFormat = new Intl.DateTimeFormat('pt-BR', { month: 'short', timeZone: 'UTC' })
 const weekdayFormat = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', timeZone: 'UTC' })
-const shortWeekdayFormat = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', timeZone: 'UTC' })
 
 const DAY = 86_400_000
 
@@ -63,12 +62,26 @@ export function formatMonth(date: string, today: string) {
   return year === today.slice(0, 4) ? month : `${month} de ${year}`
 }
 
-export function formatWeekday(date: string) {
+function formatWeekday(date: string) {
   return weekdayFormat.format(new Date(date))
 }
 
-export function formatShortWeekday(date: string) {
-  return shortWeekdayFormat.format(new Date(date)).replace('.', '')
+/** "Terça, 15 de junho" */
+export function formatDayTitle(day: string, today: string) {
+  return `${capitalize(formatWeekday(day).replace('-feira', ''))}, ${formatDay(day, today)}`
+}
+
+/** Recebe AAAA-MM: "Junho de 2027" */
+export function formatMonthTitle(month: string) {
+  return `${capitalize(monthFormat.format(new Date(month)))} de ${month.slice(0, 4)}`
+}
+
+/** Horas quebradas em horas e minutos: 7,5 vira "7 h 30". */
+export function formatHours(value: number) {
+  const hours = Math.floor(value)
+  const minutes = Math.round((value - hours) * 60)
+  if (minutes === 0) return `${hours} h`
+  return hours === 0 ? `${minutes} min` : `${hours} h ${String(minutes).padStart(2, '0')}`
 }
 
 /** Em AAAA-MM-DD, no mesmo fuso que a API usa. Nas metas já criadas, vale o "today" que vem dela. */
@@ -78,6 +91,23 @@ export function todayInSaoPaulo() {
 
 export function addDays(date: string, amount: number) {
   return new Date(Date.parse(date) + amount * DAY).toISOString().slice(0, 10)
+}
+
+/** Recebe e devolve AAAA-MM. */
+export function addMonths(month: string, amount: number) {
+  const date = new Date(month)
+  date.setUTCMonth(date.getUTCMonth() + amount)
+  return date.toISOString().slice(0, 7)
+}
+
+/** Todos os dias do mês, em AAAA-MM-DD. */
+export function daysOfMonth(month: string) {
+  const count = Number(addDays(`${addMonths(month, 1)}-01`, -1).slice(8))
+  return Array.from({ length: count }, (_, index) => addDays(`${month}-01`, index))
+}
+
+export function capitalize(text: string) {
+  return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 function dayOfMonth(date: string) {

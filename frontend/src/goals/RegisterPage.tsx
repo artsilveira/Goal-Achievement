@@ -8,7 +8,7 @@ type RegisterLink = { text: string; to: string; state?: { register: true } }
 export function RegisterPage() {
   const { goals } = useOutletContext<GoalsContext>()
   const options = goals.map((goal) => ({ goal, links: registerLinks(goal) })).filter(({ links }) => links.length > 0)
-  if (options.length === 0) return <Navigate to="/ano" replace />
+  if (options.length === 0) return <Navigate to="/hoje" replace />
 
   return (
     <>
@@ -18,7 +18,7 @@ export function RegisterPage() {
           <li key={goal.id} className="border-t border-line py-3">
             {links.length > 1 && <h2 className="text-sm text-muted">{goal.name}</h2>}
             {links.map(({ text, to, state }) => (
-              // Toma o lugar da pergunta no histórico, para o botão voltar levar ao ano.
+              // Toma o lugar da pergunta no histórico, para o botão voltar levar a hoje.
               <Link key={to} className="link block py-2" to={to} state={state} replace>
                 {text}
               </Link>
@@ -26,7 +26,7 @@ export function RegisterPage() {
           </li>
         ))}
       </ul>
-      <Link className="mt-auto py-3 text-center text-muted" to="/ano" replace>
+      <Link className="mt-auto py-3 text-center text-muted" to="/hoje" replace>
         Cancelar
       </Link>
     </>

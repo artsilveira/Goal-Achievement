@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router'
 import { formatValue } from '../format.ts'
+import { LoadFailure } from '../LoadFailure.tsx'
 import { dailyMessage, goalHeadline } from '../messages.ts'
 import type { Goal } from '../types.ts'
 import { ChangeDeadlineLink } from './ChangeDeadlineLink.tsx'
@@ -16,16 +17,7 @@ export function GoalPage() {
 
   useReloadOnNewDay(goal?.today, reload)
 
-  if (error) {
-    return (
-      <div className="flex flex-1 flex-col justify-center gap-4">
-        <p role="alert">{error}</p>
-        <button className="button" onClick={reload}>
-          Tentar de novo
-        </button>
-      </div>
-    )
-  }
+  if (error) return <LoadFailure message={error} onRetry={reload} />
   if (!goal) return <div aria-busy="true" />
 
   const openMeasure =

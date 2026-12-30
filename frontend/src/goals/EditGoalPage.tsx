@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 import { Link, useNavigate, useOutletContext } from 'react-router'
 import { request } from '../api.ts'
 import { addDays, formatDay, toInputText } from '../format.ts'
+import { LoadFailure } from '../LoadFailure.tsx'
 import type { EditedGoal, Goal, RemovedItem } from '../types.ts'
 import { Confirmation } from './Confirmation.tsx'
 import type { GoalsContext } from './GoalsLayout.tsx'
@@ -20,16 +21,7 @@ type StepDraft = { key: number; id?: number; name: string; completedOn: string |
 export function EditGoalPage() {
   const { goal, error, reload } = useGoal()
 
-  if (error) {
-    return (
-      <div className="flex flex-1 flex-col justify-center gap-4">
-        <p role="alert">{error}</p>
-        <button className="button" onClick={reload}>
-          Tentar de novo
-        </button>
-      </div>
-    )
-  }
+  if (error) return <LoadFailure message={error} onRetry={reload} />
   return goal ? <EditGoalForm key={goal.id} goal={goal} /> : <div aria-busy="true" />
 }
 

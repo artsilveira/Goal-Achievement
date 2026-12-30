@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { gridDays, lastSevenDays, monthLabels } from './frequencyGrid.ts'
+import { gridDays, monthLabels } from './frequencyGrid.ts'
 
 // 15/06/2027 é uma terça.
 const TODAY = '2027-06-15'
@@ -32,17 +32,5 @@ test('o mês da primeira semana aparece quando sobra espaço até o próximo', (
   expect(monthLabels('2027-06-29').slice(0, 2)).toEqual([
     { label: 'jan', week: 0 },
     { label: 'fev', week: 4 },
-  ])
-})
-
-test('os últimos 7 dias terminam hoje', () => {
-  expect(lastSevenDays('2027-03-02')).toEqual([
-    '2027-02-24',
-    '2027-02-25',
-    '2027-02-26',
-    '2027-02-27',
-    '2027-02-28',
-    '2027-03-01',
-    '2027-03-02',
   ])
 })

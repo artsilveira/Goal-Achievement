@@ -3,13 +3,16 @@ import { HashRouter, Navigate, Route, Routes } from 'react-router'
 import { currentUser, logout, onSessionExpired } from './api.ts'
 import { AuthPage } from './auth/AuthPage.tsx'
 import { EditGoalPage } from './goals/EditGoalPage.tsx'
-import { FrequencyPage } from './goals/FrequencyPage.tsx'
 import { GoalPage } from './goals/GoalPage.tsx'
 import { GoalsLayout } from './goals/GoalsLayout.tsx'
 import { GoalsPage } from './goals/GoalsPage.tsx'
 import { NewGoalPage } from './goals/NewGoalPage.tsx'
 import { RegisterPage } from './goals/RegisterPage.tsx'
 import { YearPage } from './goals/YearPage.tsx'
+import { DayPage } from './habits/DayPage.tsx'
+import { EditHabitPage, NewHabitPage } from './habits/HabitFormPage.tsx'
+import { HabitsPage } from './habits/HabitsPage.tsx'
+import { MonthPage } from './habits/MonthPage.tsx'
 
 type Session =
   | { status: 'loading' }
@@ -75,16 +78,22 @@ export function App() {
     <HashRouter>
       <Routes>
         <Route element={<GoalsLayout onLeave={leave} />}>
-          <Route path="/ano" element={<YearPage />} />
+          <Route path="/hoje" element={<DayPage />} />
+          <Route path="/hoje/habitos" element={<HabitsPage />} />
+          <Route path="/hoje/habitos/novo" element={<NewHabitPage />} />
+          <Route path="/hoje/habitos/:habitId" element={<EditHabitPage />} />
+          <Route path="/mes" element={<MonthPage />} />
+          <Route path="/mes/:month" element={<MonthPage />} />
+          <Route path="/mes/dia/:day" element={<DayPage />} />
           <Route path="/metas" element={<GoalsPage />} />
+          <Route path="/metas/ano" element={<YearPage />} />
           <Route path="/metas/nova" element={<NewGoalPage />} />
           <Route path="/metas/:goalId" element={<GoalPage />} />
           <Route path="/metas/:goalId/editar" element={<EditGoalPage />} />
           <Route path="/metas/:goalId/medidas/:measureId" element={<GoalPage />} />
-          <Route path="/frequencia" element={<FrequencyPage />} />
           <Route path="/registrar" element={<RegisterPage />} />
         </Route>
-        <Route path="*" element={<Navigate to="/ano" replace />} />
+        <Route path="*" element={<Navigate to="/hoje" replace />} />
       </Routes>
     </HashRouter>
   )

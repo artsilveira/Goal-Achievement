@@ -23,11 +23,11 @@ afterEach(() => {
 function openApp(goals: GoalSummary[]) {
   requestMock.mockResolvedValueOnce(goals)
   render(
-    <MemoryRouter initialEntries={['/ano']}>
+    <MemoryRouter initialEntries={['/metas/ano']}>
       <Routes>
         <Route element={<GoalsLayout onLeave={vi.fn()} />}>
-          <Route path="/ano" element={<YearPage />} />
           <Route path="/metas" element={<GoalsPage />} />
+          <Route path="/metas/ano" element={<YearPage />} />
           <Route path="/metas/:goalId" element={<GoalPage />} />
           <Route path="/metas/:goalId/editar" element={<EditGoalPage />} />
         </Route>
@@ -35,6 +35,18 @@ function openApp(goals: GoalSummary[]) {
     </MemoryRouter>,
   )
   return userEvent.setup()
+}
+
+/** A lista de metas busca os hábitos ao abrir. */
+async function openList(user: ReturnType<typeof userEvent.setup>) {
+  requestMock.mockResolvedValueOnce([])
+  await user.click(screen.getByRole('link', { name: 'Metas' }))
+  await screen.findByRole('heading', { name: 'Suas metas' })
+}
+
+async function backToYear(user: ReturnType<typeof userEvent.setup>) {
+  await openList(user)
+  await user.click(screen.getByRole('link', { name: 'Ano' }))
 }
 
 async function comeBackToApp() {
@@ -54,10 +66,10 @@ test('depois de registrar, a coluna do ano já está atualizada, sem buscar a li
   await user.click(screen.getByRole('button', { name: 'Registrar' }))
   await screen.findByRole('heading', { name: '34 kg. Faltam 6 até dezembro.' })
 
-  await user.click(screen.getByRole('link', { name: 'Ano' }))
+  await backToYear(user)
 
   expect(screen.getByRole('link', { name: 'Supino: 34 kg, atrás do ritmo.' })).toBeTruthy()
-  expect(requestMock).toHaveBeenCalledTimes(3)
+  expect(requestMock.mock.calls.filter(([path]) => path === '/api/goals')).toHaveLength(1)
 })
 
 test('o ano acompanha uma meta que mudou em outro aparelho', async () => {
@@ -66,7 +78,7 @@ test('o ano acompanha uma meta que mudou em outro aparelho', async () => {
   await user.click(await screen.findByRole('link', { name: /33 kg/ }))
   await screen.findByRole('heading', { name: /^35 kg/ })
 
-  await user.click(screen.getByRole('link', { name: 'Ano' }))
+  await backToYear(user)
 
   expect(screen.getByRole('link', { name: /^Supino: 35 kg/ })).toBeTruthy()
 })
@@ -127,7 +139,7 @@ test.each([
   let failSaving!: (failure: Error) => void
   requestMock.mockReturnValueOnce(new Promise((_, reject) => (failSaving = reject)))
   for (const button of buttons) await user.click(await screen.findByRole('button', { name: button }))
-  await user.click(screen.getByRole('link', { name: 'Ano' }))
+  await backToYear(user)
 
   await act(async () => failSaving(new ApiError(0, 'Sem conexão. Confira a internet e tente de novo.')))
 
@@ -167,7 +179,7 @@ async function leaveWhileSending(buttons: string[]) {
     }
     await user.click(button)
   }
-  await user.click(screen.getByRole('link', { name: 'Metas' }))
+  await openList(user)
   requestMock.mockResolvedValueOnce(withValue(33))
   await user.click(screen.getByRole('link', { name: /^Supino/ }))
   await screen.findByRole('heading', { name: /^33 kg/ })
@@ -184,6 +196,7 @@ test('uma edição que demora aparece na meta já aberta de novo', async () => {
 
 test('uma exclusão que demora fecha a meta já aberta de novo', async () => {
   const { finish } = await leaveWhileSending(['Excluir meta', 'Excluir'])
+  requestMock.mockResolvedValueOnce([])
 
   await act(async () => finish())
 

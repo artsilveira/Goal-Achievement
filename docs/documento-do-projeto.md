@@ -10,6 +10,8 @@ O app responde a uma pergunta: **"no ritmo em que estou, chego lá a tempo?"**
 
 A pessoa cria metas com ponto de partida, alvo e prazo, registra o progresso e recebe, de forma visual, a comparação entre o ritmo real e o necessário. A ideia nasceu de três metas reais: supino com 40 kg de cada lado, inglês fluente e ser dev.
 
+Depois o app passou a acompanhar também o dia a dia: hábitos, humor e sono. **Hábito é o que a pessoa faz no dia, e meta é aonde isso leva.** Os dois ficam no mesmo app porque um explica o outro. **(pedido do usuário)**
+
 O segundo motivo do projeto é ganhar experiência com Spring Boot construindo algo de verdade.
 
 ### Objetivos
@@ -18,6 +20,7 @@ O segundo motivo do projeto é ganhar experiência com Spring Boot construindo a
 - Mostrar de relance quais metas estão atrasadas.
 - Responder a cada registro com um feedback específico, inclusive quando o valor piora.
 - Registrar progresso pelo celular em poucos toques, no meio do treino.
+- Registrar o dia inteiro, com hábitos, humor e sono, em uma tela só.
 
 ### Fora da primeira versão
 
@@ -41,7 +44,10 @@ O segundo motivo do projeto é ganhar experiência com Spring Boot construindo a
 | **Medida** | Só em metas de número. Nome, unidade, valor de partida e alvo. Uma meta tem de 1 a 5 medidas. |
 | **Registro** | Valor de uma medida em uma data, com observação opcional de até 80 caracteres. |
 | **Etapa** | Só em metas de etapas. Nome, ordem e data de conclusão, vazia enquanto não for concluída. |
-| **Dia feito** | Dia em que a pessoa se dedicou à meta. Pode ser marcado à mão ou vir de um registro ou etapa concluída. |
+| **Hábito** | O que a pessoa faz no dia a dia. Nome, início, último dia opcional e, se quiser, a meta a que serve. |
+| **Dia feito** | Dia em que o hábito foi feito. Não tem valor: foi feito ou não foi. |
+| **Humor** | Como foi o dia, em 5 níveis: muito mal, mal, neutro, bem e muito bem. |
+| **Sono** | Horas dormidas na noite que terminou naquele dia, de meia em meia hora. |
 
 Como as três metas de origem ficam:
 
@@ -55,7 +61,11 @@ Regras:
 - Há no máximo **um registro por medida por dia**. Registrar de novo no mesmo dia substitui o valor e a observação.
 - Aceita-se registro com data passada, entre o início da meta e hoje. Datas futuras são recusadas.
 - Registros podem ser corrigidos e excluídos, tocando neles na lista. A correção muda o valor e a observação; para mudar o dia, é excluir e registrar de novo. Uma etapa é concluída com a data de hoje e pode ser reaberta.
-- Um dia marcado à mão não tem valor e não muda o ritmo. Vale para qualquer tipo de meta, do início até hoje.
+- Hábito, humor e sono não mudam o ritmo de nenhuma meta. Registrar progresso em uma meta também não marca o hábito. **(escolha minha)**
+- Um hábito vale do início até o último dia, se houver um. Fora desse período o dia não conta como falta e não pode ser marcado.
+- Parar um hábito guarda o histórico. Os dias feitos depois do último dia somem das telas, mas voltam se a data mudar. Excluir apaga tudo.
+- Excluir uma meta não apaga os hábitos ligados a ela. Eles passam a existir sozinhos.
+- Humor e sono são independentes: dá para registrar um sem o outro, e limpar cada um.
 - O início pode ser no passado ou no futuro. Antes do início, a meta mostra "Começa em 1º de janeiro" e não aceita registros.
 - "Hoje" é sempre calculado no fuso `America/Sao_Paulo`. **(escolha minha)**
 
@@ -140,13 +150,91 @@ As condições 2 a 4 valem só para metas de número. Em etapas: "2 semanas adia
 
 ## 5. Telas
 
-O menu do alto tem três itens fixos: Ano, Metas e Frequência. Antes, cada meta era uma aba, e com cinco metas o menu ocupava várias linhas ou sumia para o lado. **(pedido do usuário)**
+O menu do alto tem três itens fixos: Hoje, Mês e Metas. Antes, cada meta era uma aba, e com cinco metas o menu ocupava várias linhas ou sumia para o lado. **(pedido do usuário)**
 
-### Ano (tela inicial)
+### Hoje (tela inicial)
 
 ```
- Ano  Metas  Frequência
+ Hoje  Mês  Metas
  ─────────────────────────────
+ Terça, 15 de junho     Ontem
+
+ Hábitos         Ver e editar
+ [✓] Ler
+     para 12 livros
+ [ ] Beber água
+
+ Como foi o dia?
+ [ :( ] [ :/ ] [ :| ] [ :) ] [ :D ]
+
+ Quanto você dormiu?
+ [ − ]     7 h 30      [ + ]
+
+ Gramática está 13 semanas atrás do ritmo
+ As outras metas estão no ritmo.
+ [ Registrar progresso ]
+```
+
+Junta o que se registra todo dia. **(pedido do usuário; o desenho é escolha minha)**
+
+- Um toque marca o hábito, outro desmarca. Só aparecem os hábitos que valem naquele dia, cada um com a meta a que serve.
+- Tocar de novo no mesmo humor limpa.
+- O primeiro toque no sono registra 8 horas, e os seguintes mudam meia hora. Cada toque é salvo sozinho, sem botão de salvar.
+- No fim, uma frase fala da medida mais atrasada e resume as outras metas. **Registrar progresso** pergunta em qual meta e abre o registro nela. Com uma opção só, vai direto.
+- "Ontem" abre a mesma tela no dia anterior, para o que se esqueceu de marcar. Os outros dias se corrigem pela tela Mês.
+- Os quadros de resumo do Habit Tracker não vieram: a tela responde "o que falta hoje?", e não "quanto somei?".
+
+### Hábitos
+
+Abre por "Ver e editar" na tela Hoje. Responde "eu faço isso com frequência?". Era a tela Frequência, com um quadro por meta. Os dias marcados nela viraram hábitos ligados às mesmas metas. **(pedido do usuário; os detalhes são escolha minha)**
+
+- Progresso e frequência são coisas diferentes: quem lê todo dia conclui um livro por mês.
+- Uma frase diz se hoje já foi, qual foi a última vez e quantos dos últimos 28 dias foram feitos, com a média por semana. Hábito mais novo conta desde o início.
+- O quadro mostra 26 semanas, de domingo a sábado, e é só para olhar. Um ano não caberia no celular.
+- O verde é um só, sem tons: o dia foi feito ou não foi. Dias antes do início aparecem só com contorno, porque não são falta.
+- Não há sequência de dias seguidos nem vermelho. Perder uma sequência longa por um dia ruim desanima, o que a seção 1 quer evitar.
+- Os hábitos que pararam ficam no fim, sem quadro.
+- Criar pede nome, meta (opcional) e início, que pode ser no futuro. Editar muda nome, meta e último dia.
+
+### Mês
+
+```
+ Junho de 2027            ‹  ›
+ 1    5    10   15   20   25   30
+ Ler                    12 de 15
+ ██░█████░██░██░▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯
+ Humor
+  ·─·   ·─·─·
+     ·─·     ·
+ Sono             média de 7,1 h
+ ▅▆▅▇▅▃▅▆▅▅▆▇▅▅▆
+ ─────────────────────────────
+ Quinta, 10 de junho      ‹  ›
+ Dormiu 7 h 30. Humor: bem.
+ Fez: Ler e Treinar.
+ Corrigir este dia
+```
+
+- Hábitos, humor e sono usam a mesma coluna para o mesmo dia. Assim dá para ver, de cima a baixo, se uma noite ruim veio com humor baixo e hábitos sem fazer. **(escolha minha)**
+- Cada hábito conta os dias feitos entre os que já valiam no mês, sem contar o futuro.
+- A linha do humor liga só dias seguidos. Um dia sem registro deixa um vão, e não um valor inventado.
+- Tocar em uma coluna, ou nos botões de dia, mostra o resumo daquele dia e leva a corrigi-lo.
+
+### Metas
+
+Lista de todas as metas, uma por linha, e o caminho para abrir cada uma ou criar outra. **(pedido do usuário; o desenho é escolha minha)** Uma troca no alto alterna entre a lista e o gráfico do ano.
+
+- Cada linha tem nome, valor atual e alvo, a situação e o prazo. Os hábitos em andamento ligados à meta vêm embaixo: "Ler: 23 dos últimos 28 dias".
+- A barra vai do início ao prazo da meta e é preenchida até a data equivalente, como a coluna do gráfico do ano. Um traço marca hoje, e a barra atrasada é vermelha. Com várias medidas, há uma barra para cada.
+- A situação vem em tempo ("14 semanas atrás do ritmo"), e não em kg ou notas, para dar para comparar metas diferentes. Com várias medidas, diz qual é a mais atrasada.
+- A ordem é a de criação, com as que vão começar e as que terminaram no fim. Não muda conforme o atraso, para cada meta ficar sempre no mesmo lugar.
+- A tela de uma meta mostra o nome dela no alto. Na tela de uma medida, o nome leva de volta a todas as medidas.
+
+### Gráfico do ano
+
+Fica dentro de Metas. Foi a tela inicial até o app ganhar a tela Hoje.
+
+```
  dez   40 kg    80    12 etapas
         ░░    ░ ░ ░     ░░
  out    ░░    ░ ░ ░     ░░
@@ -158,29 +246,17 @@ O menu do alto tem três itens fixos: Ano, Metas e Frequência. Antes, cada meta
 
  Gramática ainda está em março
  São 13 semanas atrás do ritmo.
-
- [ Registrar progresso ]
 ```
 
 - O eixo vertical vai de 6 meses atrás, embaixo, a 6 meses à frente, em cima, com uma linha horizontal em hoje, sempre no meio. Os meses marcados são jan, abr, jul e out, com o ano quando não for o atual ("abr/27"). Era o ano de janeiro a dezembro, mas em dezembro uma meta nova virava um traço no topo e a tela ficava vazia. **(escolha do usuário)**
 - Cada medida, ou meta de etapas, é uma coluna. A coluna ocupa do início ao prazo da meta no eixo e é preenchida até a **data equivalente** ao progresso. Por isso metas com prazos diferentes cabem na mesma tela: uma meta que termina depois da janela só continua além do topo, e o rótulo diz até quando ("até dez", "até jun/28"). **(escolha minha)**
 - Coluna verde: no ritmo, adiante ou batida. Vermelha: atrás ou encerrada.
-- As colunas mostram as metas cujo período toca a janela de 6 meses para cada lado. A tela Metas mostra também as que ainda vão começar e as encerradas há até 90 dias, para dar tempo de ver o resultado ou mudar o prazo. **(escolha minha)**
+- As colunas mostram as metas cujo período toca a janela de 6 meses para cada lado. A lista mostra também as que ainda vão começar e as encerradas há até 90 dias, para dar tempo de ver o resultado ou mudar o prazo. **(escolha minha)**
 - Com muitas metas, as colunas rolam na horizontal.
 - Progresso abaixo da partida deixa a coluna vazia, e acima do alvo deixa a coluna cheia.
 - A frase de destaque fala da medida mais atrasada. Se nenhuma estiver atrás: "Tudo no ritmo."
-- Tocar em uma coluna abre a meta. **Registrar progresso** pergunta em qual meta e abre o registro nela.
+- Tocar em uma coluna abre a meta.
 - Sem metas, a tela convida a criar a primeira.
-
-### Metas
-
-Lista de todas as metas, uma por linha, e o caminho para abrir cada uma ou criar outra. **(pedido do usuário; o desenho é escolha minha)**
-
-- Cada linha tem nome, valor atual e alvo, a situação e o prazo.
-- A barra vai do início ao prazo da meta e é preenchida até a data equivalente, como a coluna da tela Ano. Um traço marca hoje, e a barra atrasada é vermelha. Com várias medidas, há uma barra para cada.
-- A situação vem em tempo ("14 semanas atrás do ritmo"), e não em kg ou notas, para dar para comparar metas diferentes. Com várias medidas, diz qual é a mais atrasada.
-- A ordem é a de criação, com as que vão começar e as que terminaram no fim. Não muda conforme o atraso, para cada meta ficar sempre no mesmo lugar.
-- A tela de uma meta mostra o nome dela no alto. Na tela de uma medida, o nome leva de volta a todas as medidas.
 
 ### Meta de número com uma medida
 
@@ -195,17 +271,6 @@ O título aponta a medida mais atrasada: "Gramática está segurando esta meta."
 ### Meta de etapas
 
 Barra dividida em etapas com a marca de hoje, feedback e a lista: próximas primeiro, concluídas depois com a data. O botão conclui a próxima etapa, e qualquer outra pode ser concluída pela lista.
-
-### Frequência
-
-Responde a duas perguntas que o ritmo não responde: "eu li hoje?" e "eu faço isso com frequência?". Mostra as metas em andamento, uma abaixo da outra. **(pedido do usuário; os detalhes são escolha minha)**
-
-- Existe porque progresso e frequência são coisas diferentes. Quem lê todo dia conclui um livro por mês, e só com os registros o quadro ficaria quase vazio.
-- Uma frase diz se hoje já foi, qual foi a última vez e quantos dos últimos 28 dias foram feitos, com a média por semana. Meta mais nova conta desde o início.
-- Os últimos 7 dias são botões: um toque marca, outro desmarca. Assim dá para corrigir o que se esqueceu de marcar ontem. Dia com registro ou etapa concluída já vem feito e só muda na tela da meta.
-- O quadro mostra 26 semanas, de domingo a sábado, e é só para olhar. Um ano não caberia no celular.
-- O verde é um só, sem tons: o dia foi feito ou não foi. Dias antes do início da meta aparecem só com contorno, porque não são falta.
-- Não há sequência de dias seguidos nem vermelho. Perder uma sequência longa por um dia ruim desanima, o que a seção 1 quer evitar.
 
 ### Registrar
 
@@ -233,9 +298,9 @@ Limpo e neutro, sem tema. Três estilos temáticos foram mostrados e recusados, 
 | Fundo | `#ffffff` |
 | Texto e botão principal | `#1c2b33` |
 | Texto secundário | `#55656d` |
-| Coluna vazia | `#e9eeed` |
+| Coluna vazia, dia sem fazer | `#e9eeed` |
 | Linhas | `#cfd8d6` |
-| No ritmo | `#17635b` |
+| No ritmo, feito | `#17635b` |
 | Atrasado | `#b3391f` |
 | Fonte | Archivo, hospedada no próprio app, com números de largura fixa |
 
@@ -254,7 +319,8 @@ A situação nunca depende só da cor: há sempre um texto ou a posição em rel
 - O Spring Boot entrega também os arquivos do React, no mesmo endereço. Assim não é preciso configurar acesso entre domínios.
 - O cálculo do ritmo fica em classes Java puras, sem Spring nem banco, que recebem a data de hoje como parâmetro.
 - O backend devolve a situação e os números. O frontend monta as frases, todas em um arquivo só. **(escolha minha)**
-- O registro usa `PUT` com a medida e a data no endereço. Repetir o envio por causa de internet ruim não duplica nada.
+- O registro usa `PUT` com a medida e a data no endereço. Repetir o envio por causa de internet ruim não duplica nada. Hábitos, humor e sono seguem a mesma ideia.
+- Humor e sono ficam na mesma linha do banco, uma por dia, mas cada envio muda só a própria coluna. Assim um não apaga o outro quando são salvos ao mesmo tempo.
 
 ### Segurança
 
@@ -268,7 +334,8 @@ A situação nunca depende só da cor: há sempre um texto ou a posição em rel
 
 - **Ritmo e situação:** testes de unidade com a tabela da seção 3, mais os casos sem registro, primeiro dia, prazo vencido e meta que desce.
 - **API:** testes de integração com PostgreSQL de verdade, incluindo acesso a dados de outra pessoa e registro repetido no mesmo dia.
-- **Frontend:** testes das frases de feedback.
+- **Migração:** os dias marcados na versão anterior viram hábitos sem perder nenhum dia.
+- **Frontend:** testes das frases e do comportamento de cada tela.
 
 ## 7. Caminhos considerados
 
@@ -276,7 +343,9 @@ A situação nunca depende só da cor: há sempre um texto ou a posição em rel
 |---|---|---|
 | Backend | Spring Boot; Python com FastAPI; Java sem framework | **Spring Boot.** Aproveita o Java já praticado em projetos anteriores e ensina a versão com framework do que neles foi feito à mão. Python dividiria o foco, e Java puro ensinaria pouco de novo. |
 | Notas de inglês | Registrar provas feitas fora; aplicar as provas no app | **Registrar.** Aplicar provas exige questões, áudio e correção, quase um segundo app. |
-| Tela inicial | Lista; uma meta por vez; subida do ano | **Subida do ano**, com cada meta em sua tela a um toque. Mostra o conjunto sem perder o detalhe. |
+| Tela inicial | Lista; uma meta por vez; subida do ano; o dia de hoje | **O dia de hoje**, desde que o app tem hábitos: é o que se abre todo dia. Antes era a subida do ano, que agora fica dentro de Metas. |
+| Hábitos | Marcar dias direto na meta; hábitos próprios, com meta opcional | **Hábitos próprios.** Nem todo hábito serve a uma meta, e uma meta pode ter mais de um. |
+| Habit Tracker | Dois apps separados; juntar os dois neste | **Juntar neste.** O código e o visual são os deste app. Os dados do Habit Tracker não foram copiados. |
 | Visual | Neutro; Caderno; Anilhas; Altitude | **Neutro**, a preferência declarada depois de comparar os quatro. |
 | Hospedagem | Render grátis com Neon; Railway grátis; Fly.io com Neon; Google Cloud Run | **Render com Neon.** Não pede cartão e repete o caminho já usado no Habit Tracker. O preço é a espera de cerca de 30 segundos quando o app acorda, reduzida com um cache de inicialização do Java e um aviso na tela. Fly.io e Cloud Run pedem cartão; o Railway fica como alternativa se a espera incomodar. |
 

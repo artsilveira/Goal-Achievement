@@ -20,10 +20,10 @@ function Destination() {
 
 function openRegister(...goals: GoalSummary[]) {
   render(
-    <MemoryRouter initialEntries={['/ano', '/registrar']}>
+    <MemoryRouter initialEntries={['/hoje', '/registrar']}>
       <Routes>
         <Route element={<Outlet context={{ goals }} />}>
-          <Route path="/ano" element={<p>Tela Ano</p>} />
+          <Route path="/hoje" element={<p>Tela Hoje</p>} />
           <Route path="/registrar" element={<RegisterPage />} />
           <Route path="/metas/:goalId" element={<Destination />} />
           <Route path="/metas/:goalId/medidas/:measureId" element={<Destination />} />
@@ -51,19 +51,19 @@ test('lista metas e medidas que já aceitam registro', () => {
   expect(screen.queryByText('Corrida')).toBeNull()
 })
 
-test('escolher abre o registro da medida, e voltar leva ao ano', async () => {
+test('escolher abre o registro da medida, e voltar leva a hoje', async () => {
   const user = openRegister(benchPress().goal, english)
 
   await user.click(screen.getByRole('link', { name: 'Vocabulário' }))
   expect(screen.getByText('/metas/2/medidas/2 {"register":true}')).toBeTruthy()
 
   await user.click(screen.getByRole('button', { name: 'Voltar' }))
-  expect(screen.getByText('Tela Ano')).toBeTruthy()
+  expect(screen.getByText('Tela Hoje')).toBeTruthy()
 })
 
 const linkNames = () => screen.getAllByRole('link').map((link) => link.textContent)
 
-test('meta de etapas abre a própria tela, e voltar leva ao ano', async () => {
+test('meta de etapas abre a própria tela, e voltar leva a hoje', async () => {
   const user = openRegister(benchPress().goal, english, stepGoal(6))
   expect(linkNames()).toEqual(['Supino', 'Gramática', 'Vocabulário', 'Dev', 'Cancelar'])
 
@@ -71,7 +71,7 @@ test('meta de etapas abre a própria tela, e voltar leva ao ano', async () => {
   expect(screen.getByText('/metas/3 null')).toBeTruthy()
 
   await user.click(screen.getByRole('button', { name: 'Voltar' }))
-  expect(screen.getByText('Tela Ano')).toBeTruthy()
+  expect(screen.getByText('Tela Hoje')).toBeTruthy()
 })
 
 test.each([
@@ -84,16 +84,16 @@ test.each([
   expect(linkNames()).toEqual(expected)
 })
 
-test('cancelar volta ao ano', async () => {
+test('cancelar volta a hoje', async () => {
   const user = openRegister(benchPress().goal)
 
   await user.click(screen.getByRole('link', { name: 'Cancelar' }))
 
-  expect(screen.getByText('Tela Ano')).toBeTruthy()
+  expect(screen.getByText('Tela Hoje')).toBeTruthy()
 })
 
-test('sem nada para registrar, volta ao ano', () => {
+test('sem nada para registrar, volta a hoje', () => {
   openRegister(upcoming)
 
-  expect(screen.getByText('Tela Ano')).toBeTruthy()
+  expect(screen.getByText('Tela Hoje')).toBeTruthy()
 })

@@ -59,6 +59,14 @@
     @apply font-bold text-ink shadow-[inset_0_-3px_0_var(--color-good)];
   }
 
+  .switch {
+    @apply rounded-[7px] py-1.5 text-center text-sm font-medium text-muted;
+  }
+
+  .switch[aria-current] {
+    @apply bg-white font-bold text-ink shadow-sm;
+  }
+
   /* Cede altura em celulares baixos, para o botão de registrar caber na tela. */
   .year-height {
     height: clamp(220px, 42dvh, 310px);

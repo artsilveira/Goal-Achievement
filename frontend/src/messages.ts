@@ -1,6 +1,15 @@
-import { formatCalculated, formatDay, formatMonth, formatSteps, formatValue } from './format.ts'
+import {
+  capitalize,
+  formatCalculated,
+  formatDay,
+  formatHours,
+  formatMonth,
+  formatSteps,
+  formatValue,
+} from './format.ts'
 import { columnsOf, valueToShow, type GoalColumn } from './goals/goalColumns.ts'
-import type { Change, Goal, GoalFrequency, GoalSummary, Measure, Situation } from './types.ts'
+import { isActiveOn } from './habits/habitPeriod.ts'
+import type { Change, Goal, GoalSummary, Habit, Measure, Month, Situation } from './types.ts'
 
 /** Vermelho (late) indica atraso em relação ao ritmo, nunca um dia ruim. */
 export type Message = { tone: 'good' | 'late' | 'calm'; lead: string; rest: string }
@@ -8,6 +17,10 @@ export type Message = { tone: 'good' | 'late' | 'calm'; lead: string; rest: stri
 const DAY_IN_MS = 86_400_000
 const DAYS_PER_MONTH = 30.44
 const FREQUENCY_DAYS = 28
+const listFormat = new Intl.ListFormat('pt-BR')
+
+/** Do nível 1 ao 5. */
+export const MOODS = ['Muito mal', 'Mal', 'Neutro', 'Bem', 'Muito bem']
 
 export function headline(goal: Goal, measure: Measure): string {
   const { pace, targetValue, unit } = measure
@@ -173,17 +186,11 @@ export function stepsMessage(goal: Goal): Message {
   }
 }
 
-/** Frase de destaque da tela Ano. */
+/** Frase de destaque do gráfico do ano, que mostra a data equivalente na altura da coluna. */
 export function yearMessage(goals: GoalSummary[]): { lead: string; rest: string } {
-  const behind = goals.flatMap((goal) =>
-    columnsOf(goal)
-      .filter(({ pace }) => pace.situation === 'BEHIND')
-      .map((column) => ({ goal, column })),
-  )
-  if (behind.length > 0) {
-    const { goal, column } = behind.reduce((worst, other) =>
-      other.column.pace.weeksDifference < worst.column.pace.weeksDifference ? other : worst,
-    )
+  const worst = findMostBehind(goals)
+  if (worst) {
+    const { goal, column } = worst
     const { name, pace } = column
     const daysBehind = daysBetween(pace.equivalentDate, goal.today)
     // Só acontece no dia do início, com um valor pior que a partida.
@@ -194,14 +201,49 @@ export function yearMessage(goals: GoalSummary[]): { lead: string; rest: string 
     }
   }
 
+  const { lead, rest } = messageWithoutDelays(goals)
+  return { lead: `${lead}.`, rest }
+}
+
+/** As metas em uma frase, para a tela Hoje: a mais atrasada e como estão as outras. */
+export function goalsMessage(goals: GoalSummary[]): { lead: string; rest: string } {
+  const worst = findMostBehind(goals)
+  if (!worst) return messageWithoutDelays(goals)
+
+  const { goal, column } = worst
+  const daysBehind = daysBetween(column.pace.equivalentDate, goal.today)
+  // Só acontece no dia do início, com um valor pior que a partida.
+  const distance = daysBehind === 0 ? '' : `${daysOrWeeks(daysBehind)} `
+  const others = goals.filter(({ id }) => id !== goal.id)
+  const alsoBehind = others.filter(({ situation }) => situation === 'BEHIND').length
+  const onTime = others.filter(({ situation }) => situation === 'ON_PACE' || situation === 'AHEAD').length
+  return { lead: `${column.name} está ${distance}atrás do ritmo`, rest: describeOthers(alsoBehind, onTime) }
+}
+
+function describeOthers(behind: number, onTime: number) {
+  if (behind === 1) return 'Outra meta também está atrás.'
+  if (behind > 1) return `Outras ${behind} metas também estão atrás.`
+  if (onTime === 0) return ''
+  return onTime === 1 ? 'A outra meta está no ritmo.' : 'As outras metas estão no ritmo.'
+}
+
+function findMostBehind(goals: GoalSummary[]) {
+  return goals
+    .flatMap((goal) => columnsOf(goal).map((column) => ({ goal, column })))
+    .filter(({ column }) => column.pace.situation === 'BEHIND')
+    .sort((one, other) => one.column.pace.weeksDifference - other.column.pace.weeksDifference)
+    .at(0)
+}
+
+function messageWithoutDelays(goals: GoalSummary[]) {
   const hasRunningGoal = goals.some(({ startDate, deadline, today }) => startDate <= today && today <= deadline)
-  if (hasRunningGoal) return { lead: 'Tudo no ritmo.', rest: '' }
+  if (hasRunningGoal) return { lead: 'Tudo no ritmo', rest: '' }
 
   const [next] = goals
     .filter((goal) => goal.situation === 'NOT_STARTED')
     .sort((one, other) => one.startDate.localeCompare(other.startDate))
   return {
-    lead: 'Nenhuma meta em andamento.',
+    lead: 'Nenhuma meta em andamento',
     rest: next ? `${next.name} começa em ${formatDay(next.startDate, next.today)}.` : '',
   }
 }
@@ -225,31 +267,54 @@ export function goalStatus(goal: GoalSummary): { tone: Message['tone']; text: st
 }
 
 /** Diz se hoje já foi e com que frequência. Falhar um dia não é atraso, então nada aqui fica vermelho. */
-export function frequencyMessage(frequency: GoalFrequency): Message {
-  const { today, markedDays, registeredDays } = frequency
-  const doneDays = [...new Set([...markedDays, ...registeredDays])].sort()
-  const lastDone = doneDays.at(-1)
-  const recent = recentFrequency(frequency, doneDays)
-  if (lastDone === today) return { tone: 'good', lead: 'Feito hoje.', rest: recent }
+export function frequencyMessage(habit: Habit): Message {
+  const { startDate, endDate, today, days } = habit
+  if (startDate > today) return { tone: 'calm', lead: `Começa em ${formatDay(startDate, today)}.`, rest: '' }
+  if (endDate && endDate < today) return { tone: 'calm', lead: `Parou em ${formatDay(endDate, today)}.`, rest: '' }
+
+  const recent = recentDays(habit)
+  const recentText = recent ? `${capitalize(recent.text)}${recent.average}.` : ''
+  const lastDone = days.at(-1)
+  if (lastDone === today) return { tone: 'good', lead: 'Feito hoje.', rest: recentText }
 
   const lastTime = lastDone ? `A última vez foi ${timeAgo(daysBetween(lastDone, today))}. ` : ''
-  return { tone: 'calm', lead: 'Hoje ainda não.', rest: `${lastTime}${recent}` }
+  return { tone: 'calm', lead: 'Hoje ainda não.', rest: `${lastTime}${recentText}` }
 }
 
-/** Conta as últimas 4 semanas ou, em meta mais nova, desde o início. No primeiro dia não há o que contar. */
-function recentFrequency({ startDate, today }: GoalFrequency, doneDays: string[]) {
+/** O hábito em uma linha, na lista de metas. */
+export function habitLine(habit: Habit) {
+  const recent = recentDays(habit)
+  return `${habit.name}: ${recent ? recent.text : 'começou hoje'}`
+}
+
+/** Conta as últimas 4 semanas ou, em hábito mais novo, desde o início. No primeiro dia não há o que contar. */
+function recentDays({ startDate, today, days: doneDays }: Habit) {
   const daysSinceStart = daysBetween(startDate, today) + 1
-  if (daysSinceStart === 1) return ''
+  if (daysSinceStart === 1) return null
   const days = Math.min(FREQUENCY_DAYS, daysSinceStart)
   const period = `${daysSinceStart < FREQUENCY_DAYS ? 'primeiros' : 'últimos'} ${days} dias`
   const done = doneDays.filter((day) => daysBetween(day, today) < days).length
-  if (done === 0) return `Nenhum dos ${period}.`
-  if (done === days) return `Todos os ${period}.`
-  if (days < 7) return `${done} dos ${period}.`
+  if (done === 0) return { text: `nenhum dos ${period}`, average: '' }
+  if (done === days) return { text: `todos os ${period}`, average: '' }
 
   const perWeek = (done / days) * 7
-  const average = perWeek < 1 ? 'menos de 1' : `cerca de ${Math.round(perWeek)}`
-  return `${done} dos ${period}, ${average} por semana.`
+  const average = perWeek < 1 ? ', menos de 1 por semana' : `, cerca de ${Math.round(perWeek)} por semana`
+  return { text: `${done} dos ${period}`, average: days < 7 ? '' : average }
+}
+
+/** Um dia do mês em palavras. Vazio em habits quando nenhum hábito valia naquele dia. */
+export function daySummary({ habits, days }: Month, day: string) {
+  const { mood, sleepHours } = days.find((log) => log.day === day) ?? { mood: null, sleepHours: null }
+  const activeHabits = habits.filter((habit) => isActiveOn(habit, day))
+  const done = activeHabits.filter((habit) => habit.days.includes(day)).map(({ name }) => name)
+
+  const sleepText = sleepHours === null ? 'Sono sem registro.' : `Dormiu ${formatHours(sleepHours)}.`
+  const moodText = mood === null ? 'Humor sem registro.' : `Humor: ${MOODS[mood - 1].toLowerCase()}.`
+  const habitsText = done.length > 0 ? `Fez: ${listFormat.format(done)}.` : 'Nenhum hábito feito.'
+  return {
+    log: mood === null && sleepHours === null ? 'Sem sono nem humor registrados.' : `${sleepText} ${moodText}`,
+    habits: activeHabits.length > 0 ? habitsText : '',
+  }
 }
 
 function timeAgo(days: number) {

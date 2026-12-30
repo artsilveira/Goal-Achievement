@@ -64,16 +64,26 @@ export type Goal = {
   steps: Step[]
 }
 
-/** Dias dedicados a uma meta em andamento, em ordem. O mesmo dia pode estar nas duas listas. */
-export type GoalFrequency = {
+/** Algo do dia a dia, ligado ou não a uma meta. */
+export type Habit = {
   id: number
   name: string
+  goalId: number | null
   startDate: string
+  /** Último dia de acompanhamento. Null enquanto o hábito continuar. */
+  endDate: string | null
   today: string
-  markedDays: string[]
-  /** De registros e etapas concluídas. Só mudam na tela da meta. */
-  registeredDays: string[]
+  /** Dias feitos, em ordem, só os do período pedido. */
+  days: string[]
 }
+
+export type NewHabit = { name: string; goalId: number | null; startDate: string }
+export type EditedHabit = { name: string; goalId: number | null; endDate: string | null }
+
+/** Null é o que não foi registrado. O humor vai de 1, muito mal, a 5, muito bem. */
+export type DayLog = { day: string; mood: number | null; sleepHours: number | null }
+
+export type Month = { habits: Habit[]; days: DayLog[] }
 
 /** O que a lista de metas traz. Uma Goal inteira também serve como GoalSummary. */
 export type MeasureSummary = Omit<Measure, 'startValue' | 'entries'>
